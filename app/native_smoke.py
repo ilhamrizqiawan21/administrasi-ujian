@@ -39,12 +39,15 @@ _BRIDGE_PROBE_JS = """
   const info = await call("app.info", 1);
   const health = await call("app.health", 2);
   const solver = await call("spike.solver_ping", 3);
+  const legal = await call("app.legal", 4);
   return {
     user_agent: navigator.userAgent,
     title: document.title,
     root_children: document.getElementById("root").childElementCount,
     bridge_roundtrip_ms: Math.round(performance.now() - t0),
     info, health, solver,
+    eula_chars: legal.ok ? (legal.data.eula_text || "").length : 0,
+    eula_version: legal.ok ? legal.data.eula_version : null,
   };
 })()
 """
@@ -78,6 +81,14 @@ def evaluate(result: dict[str, Any]) -> list[str]:
         failures.append("solver not OPTIMAL")
     if not solver.get("fk_enforced"):
         failures.append("sqlite FK not enforced")
+    if "eula_chars" in probe and not probe.get("eula_chars"):
+        failures.append("EULA text not bundled")
+    pkgs = ((probe.get("info") or {}).get("data") or {}).get("packages") or {}
+    missing = sorted(
+        k for k, v in pkgs.items() if v in ("missing", "unknown", "", None)
+    )
+    if missing:
+        failures.append("package metadata missing: " + ", ".join(missing))
     return failures
 
 

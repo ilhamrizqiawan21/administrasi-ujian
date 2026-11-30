@@ -633,10 +633,10 @@ Dependensi modul awal: FND. Dependency item di bawah bersifat gate, bukan urutan
 
 ## REL — Build and distribution
 Dependensi modul awal: FND, BAK. Dependency item di bawah bersifat gate, bukan urutan kaku antar seluruh modul.
-- [ ] **REL-01 [P0] Windows build**
+- [x] **REL-01 [P0] Windows build**
   - Implementasi: PyInstaller on Windows clean venv, bundled UI/fonts/templates/OR-Tools.
   - Acceptance: Executable starts offline; no external assets.
-  - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
+  - Bukti: `uv run pyinstaller packaging/ujian_cerdas.spec --noconfirm --clean --distpath build/dist --workpath build/work` (PyInstaller 6.22.3, onedir 200 MB). `build/dist/UjianCerdas/UjianCerdas.exe --native-smoke --smoke-report <path>` PASS 2026-11-30: WebView2 158, bridge 54 ms, CP-SAT OPTIMAL, FK on, migrations applied, EULA bundled (2.934 chars v1.0), all package metadata present. Frontend bundle has no external URL; fonts are local woff2. App icon `packaging/app.ico` shown on window.
 - [ ] **REL-02 [P0] Installer**
   - Implementasi: Inno Setup, WebView2 offline redistributable detection and install.
   - Acceptance: Clean VM with/without runtime tested.

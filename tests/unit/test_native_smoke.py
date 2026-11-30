@@ -50,3 +50,16 @@ def test_solver_and_fk_regressions_detected() -> None:
         "solver not OPTIMAL",
         "sqlite FK not enforced",
     ]
+
+
+def test_packaging_regressions_detected() -> None:
+    probe = _ok_probe()
+    probe["eula_chars"] = 0
+    probe["info"] = {
+        "ok": True,
+        "data": {"packages": {"alembic": "unknown", "ortools": "9.15"}},
+    }
+    assert evaluate({"probe": probe}) == [
+        "EULA text not bundled",
+        "package metadata missing: alembic",
+    ]
