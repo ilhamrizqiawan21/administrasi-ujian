@@ -97,7 +97,20 @@ export function buildTimeline(
   };
 }
 
-function localToday(): string {
+/** One-line phase sentence for page descriptions. */
+export function examPhaseText(
+  exam: Pick<ExamItem, "title" | "starts_on" | "ends_on">,
+  today: string
+): string {
+  const toStart = dayDiff(today, exam.starts_on);
+  if (toStart > 0) {
+    return `${toStart} hari sebelum ${exam.title}. Selesaikan penghalang di bawah sebelum sesi pertama.`;
+  }
+  if (today > exam.ends_on) return `${exam.title} telah selesai.`;
+  return `Hari ke-${dayDiff(exam.starts_on, today) + 1} ${exam.title}.`;
+}
+
+export function localToday(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;

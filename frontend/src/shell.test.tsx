@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildTimeline, dateRange } from "./components/shared/EventStrip";
+import { levelCategory } from "./features/evt/DashboardPage";
 import { STAGES, normalizeRoute, resolvePage } from "./lib/navigation";
 
 const exam = { starts_on: "2026-12-01", ends_on: "2026-12-07" };
@@ -63,5 +64,13 @@ describe("Meja Panitia shell", () => {
     expect(resolvePage("/master/guru").section).toBe("Master data");
     expect(normalizeRoute("/master")).toBe("/master/siswa");
     expect(resolvePage("/unknown").page.route).toBe("/");
+  });
+
+  it("maps jenjang labels to the design category colours", () => {
+    expect(levelCategory("Kelas 7", 0)).toBe(6);
+    expect(levelCategory("VIII", 0)).toBe(3);
+    expect(levelCategory("Kelas IX", 0)).toBe(1);
+    expect(levelCategory("Kelas 12 IPA", 0)).toBe(1);
+    expect(levelCategory("Paket C", 0)).toBe(2);
   });
 });

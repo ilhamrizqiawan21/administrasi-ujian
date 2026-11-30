@@ -34,7 +34,7 @@ describe("FND-09 Frontend bootstrap", () => {
 
   it("navigates via hash routes between Dashboard and Diagnostik", async () => {
     renderWithProviders();
-    expect(await screen.findByText(/Kesiapan Pelaksanaan/)).toBeInTheDocument();
+    expect(await screen.findByText("Penghalang kesiapan")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sistem" }));
     expect(window.location.hash).toBe("#/pengaturan");
     fireEvent.click(await screen.findByRole("button", { name: "Diagnostik" }));
@@ -47,7 +47,7 @@ describe("FND-09 Frontend bootstrap", () => {
   it("shows six numbered stages and route-driven master data pages", async () => {
     window.location.hash = "#/";
     renderWithProviders();
-    await screen.findByText(/Kesiapan Pelaksanaan/);
+    await screen.findByText("Penghalang kesiapan");
     const rail = screen.getByRole("navigation", { name: "Tahap kegiatan" });
     for (const label of ["Ringkasan", "Persiapan", "Jadwal", "Hari-H", "Dokumen", "Laporan"]) {
       expect(

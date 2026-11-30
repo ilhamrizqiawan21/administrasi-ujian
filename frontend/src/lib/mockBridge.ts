@@ -306,20 +306,23 @@ export async function invokeDevMock(
           revision: 1,
         },
         sessions: [
-          {
-            id: "ses-1",
-            plan_id: "plan-mock-1",
-            label: "Sesi 1",
-            local_date: "2026-11-30",
-            starts_at: "2026-11-30T00:30:00Z",
-            ends_at: "2026-11-30T02:00:00Z",
-            start_local: "07:30",
-            end_local: "09:00",
-            sort_order: 1,
-            mode: "paper",
-            revision: 1,
-          },
-        ],
+          ["ses-1", "Sesi 1", "2026-11-30", "07:30", "09:00", 1],
+          ["ses-2", "Sesi 2", "2026-11-30", "09:30", "11:00", 2],
+          ["ses-3", "Sesi 1", "2026-12-01", "07:30", "09:00", 1],
+          ["ses-4", "Sesi 1", "2026-12-02", "07:30", "09:00", 1],
+        ].map(([id, label, date, start, end, order]) => ({
+          id,
+          plan_id: "plan-mock-1",
+          label,
+          local_date: date,
+          starts_at: `${date}T00:30:00Z`,
+          ends_at: `${date}T02:00:00Z`,
+          start_local: start,
+          end_local: end,
+          sort_order: order,
+          mode: "paper",
+          revision: 1,
+        })),
         session_overlaps: [],
         rooms: [
           {
@@ -330,8 +333,35 @@ export async function invokeDevMock(
             capacity_limit: 20,
           },
         ],
-        requirements: [],
-        papers: [],
+        requirements: [
+          ["req-1", "grp-7", "Kelas 7", "BIN", "Bahasa Indonesia"],
+          ["req-2", "grp-8", "Kelas 8", "MTK", "Matematika"],
+          ["req-3", "grp-7", "Kelas 7", "PPKN", "PPKn"],
+          ["req-4", "grp-8", "Kelas 8", "PPKN", "PPKn"],
+        ].map(([id, group_id, group_label, subject_code, subject_name]) => ({
+          id,
+          group_id,
+          group_label,
+          exam_subject_id: `sub-${subject_code}`,
+          subject_code,
+          subject_name,
+          duration_min: 90,
+          mode: "paper",
+        })),
+        papers: [
+          ["pp-1", "ses-1", "req-1", "grp-7"],
+          ["pp-2", "ses-1", "req-2", "grp-8"],
+          ["pp-3", "ses-2", "req-3", "grp-7"],
+          ["pp-4", "ses-2", "req-4", "grp-8"],
+        ].map(([id, session_id, requirement_id, group_id]) => ({
+          id,
+          room_session_id: `rs-${session_id}`,
+          session_id,
+          exam_room_id: "rm-1",
+          requirement_id,
+          group_id,
+          locked: false,
+        })),
       });
     case "rom.seating.detail":
       return ok({
@@ -775,6 +805,34 @@ export async function invokeDevMock(
             generated_at: "2026-11-25T08:00:00Z",
           },
         ],
+      });
+    case "doc.catalog":
+      return ok({
+        plan_version: 1,
+        types: [
+          ["dct.surat_tugas_pengawas", "DCT-11", "Surat tugas mengawas", "Surat", "staff", ["pdf", "docx"], true, []],
+          ["dct.kartu_peserta", "DCT-21", "Kartu peserta", "Peserta", "room", ["pdf"], false, []],
+          ["dct.daftar_hadir_peserta", "DCT-24", "Daftar hadir peserta", "Peserta", "room_session", ["pdf", "docx", "xlsx"], false, []],
+          ["dct.denah_duduk", "DCT-26", "Denah duduk", "Ruang", "room", ["pdf"], false, []],
+          ["dct.jadwal_ujian", "DCT-30", "Jadwal ujian", "Jadwal", "event", ["pdf", "xlsx"], false, ["Penanda tangan Kepala Sekolah/Madrasah belum diisi."]],
+          ["dct.berita_acara", "DCT-35", "Berita acara", "Pelaksanaan", "room_session", ["pdf", "docx"], false, ["Ruang R01 Sesi 1: 1 peserta belum dicatat kehadirannya."]],
+        ].map(([id, code, title, category, scope, formats, numbered, missing]) => ({
+          id,
+          code,
+          title,
+          category,
+          scope,
+          formats,
+          numbered,
+          missing,
+          ready: (missing as string[]).length === 0,
+        })),
+        scope_options: {
+          room: [{ id: "rm-1", label: "R01 — Ruang 01" }],
+          room_session: [{ id: "rs-ses-1", label: "R01 · Sesi 1 · 30 Nov 2026" }],
+          staff: [{ id: "stf-1", label: "Guru Satu" }],
+          class: [{ id: "7A", label: "7A" }],
+        },
       });
     case "doc.generate":
       return ok({

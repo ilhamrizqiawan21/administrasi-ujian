@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { AppShell, type StageStatus } from "./components/shared/AppShell";
-import { EventStrip, dateRange } from "./components/shared/EventStrip";
+import {
+  EventStrip,
+  dateRange,
+  examPhaseText,
+  localToday,
+} from "./components/shared/EventStrip";
+import { longDate } from "./features/evt/DashboardPage";
 import { DataTable } from "./components/shared/DataTable";
 import { RowActions } from "./components/shared/RowActions";
 import { ExportActionGroup } from "./components/ui/Button";
@@ -238,8 +244,11 @@ export function App() {
           exam={activeExam}
         />
       }
+      pageTitle={route === "/" ? longDate(localToday()) : undefined}
       pageDescription={
-        activeExam
+        activeExam && route === "/"
+          ? examPhaseText(activeExam, localToday())
+          : activeExam
           ? `${activeExam.title} · ${dateRange(activeExam.starts_on, activeExam.ends_on)}`
           : "Belum ada kegiatan ujian. Buat kegiatan di Ringkasan › Kegiatan ujian."
       }

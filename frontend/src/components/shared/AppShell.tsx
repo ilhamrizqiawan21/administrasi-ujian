@@ -46,6 +46,8 @@ export interface AppShellProps {
   /** Routes whose pane item shows a warning pill instead of meta. */
   pageWarn?: Record<string, number>;
   strip?: ReactNode;
+  /** Overrides the page title from navigation (e.g. today's date). */
+  pageTitle?: string;
   pageDescription?: ReactNode;
   pageActions?: ReactNode;
   hasUnsavedChanges?: boolean;
@@ -85,6 +87,7 @@ export function AppShell({
   pageMeta = {},
   pageWarn = {},
   strip,
+  pageTitle,
   pageDescription,
   pageActions,
   hasUnsavedChanges = false,
@@ -311,7 +314,7 @@ export function AppShell({
                   {stage.label}
                   {section ? ` · ${section}` : ""}
                 </div>
-                <h1>{page.title}</h1>
+                <h1>{pageTitle ?? page.title}</h1>
                 {pageDescription && <p>{pageDescription}</p>}
               </div>
               {pageActions && <div className="uc-actions">{pageActions}</div>}

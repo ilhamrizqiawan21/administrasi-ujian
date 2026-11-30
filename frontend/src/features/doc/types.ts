@@ -16,3 +16,23 @@ export interface DocumentRunItem {
 export interface DocDetail {
   runs: DocumentRunItem[];
 }
+
+export type DocScopeKind = "event" | "room" | "room_session" | "staff" | "class";
+
+export interface DocCatalogType {
+  id: string;
+  code: string;
+  title: string;
+  category: string;
+  scope: DocScopeKind;
+  formats: DocFormat[];
+  numbered: boolean;
+  ready: boolean;
+  missing: string[];
+}
+
+export interface DocCatalog {
+  plan_version: number | null;
+  types: DocCatalogType[];
+  scope_options: Record<"room" | "room_session" | "staff" | "class", { id: string; label: string }[]>;
+}

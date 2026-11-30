@@ -44,13 +44,27 @@ describe("EVT-01..EVT-07 Dashboard & Exam Workspace UI", () => {
               revision: 1,
             }}
             onNavigate={vi.fn()}
+            today="2026-11-30"
           />
         </ToastProvider>
       </ThemeProvider>
     );
+    expect(await screen.findByText("Penghalang kesiapan")).toBeInTheDocument();
+    // ledger from real counts; documents cell from doc.catalog (4 of 6 ready)
+    expect(screen.getByRole("button", { name: /^Dokumen/ })).toHaveTextContent(
+      "4/62 belum siap cetak"
+    );
+    // blockers: unpublished plan (stage 03) and documents with missing data (05)
+    expect(screen.getByText("Jadwal v1 belum diterbitkan")).toBeInTheDocument();
     expect(
-      await screen.findByText(/Kesiapan Pelaksanaan · SAS Ganjil 2026\/2027/)
+      screen.getByText("Penanda tangan Kepala Sekolah/Madrasah belum diisi.")
     ).toBeInTheDocument();
-    expect(screen.getByText("Peserta kegiatan")).toBeInTheDocument();
+    expect(screen.getByText("3 perlu tindakan")).toBeInTheDocument();
+    // agenda: today's sessions laid out per group lane
+    expect(screen.getByText(/Hari ini · Senin, 30 Nov/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Bahasa Indonesia, 07\.30–09\.00, 1 ruang/ })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("PPKn")).toHaveLength(2);
   });
 });
