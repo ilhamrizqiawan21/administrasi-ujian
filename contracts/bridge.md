@@ -3,7 +3,8 @@ Use single exposed `invoke(request)` or explicitly enumerated methods; choose du
 
 | Method | Payload summary | Result | Rules |
 |---|---|---|---|
-| app.info | none | version/schema/bridge | compatibility |
+| app.info | none | version/schema/bridge, distribution | compatibility |
+| app.legal | none | distribution, eula_version, eula_status, eula_text | read-only, packaged text (LIC-01) |
 | institution.list/create/update | profile/revision | scoped profile | validate identity |
 | master.list/save/archive | kind, institution, fields/revision | row/page | allowed kind, reference check |
 | imports.preview | kind, file_handle, mapping | preview_id, errors, counts | no write |
@@ -22,6 +23,6 @@ Use single exposed `invoke(request)` or explicitly enumerated methods; choose du
 | jobs.status/cancel | job_id | job | owned scope |
 | files.pick | purpose | handle | native dialog, allowlist |
 | backup.create/restore | workspace/handle | job_id | verify & stage |
-| licensing.activate | handle | entitlement | offline signature |
+| licensing.activate | handle | entitlement | offline signature — deferred (ADR-008), not in v1 |
 
 Error codes: VALIDATION, NOT_FOUND, CONFLICT, STALE_REVISION, INFEASIBLE, PERMISSION_DENIED, STORAGE_FULL, FILE_INVALID, TEMPLATE_INVALID, CANCELLED, TIMEOUT, INTERNAL. Message Indonesian, detailed field errors; internal log redacted correlation. Contract schema file covers envelope only; actual per-method schemas must be added as backlog tasks are implemented.

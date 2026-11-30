@@ -769,3 +769,53 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* LIC-01 Tentang & syarat penggunaan */
+.uc-about {
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+}
+
+.uc-about-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.uc-about-id h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.uc-panel-head h2 svg {
+  vertical-align: -2px;
+}
+
+.uc-legal {
+  display: grid;
+  gap: 10px;
+  max-width: 72ch;
+  line-height: 1.6;
+}
+
+.uc-legal h3 {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.uc-legal p,
+.uc-legal ol {
+  margin: 0;
+  color: var(--muted);
+}
+
+.uc-legal ol {
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}

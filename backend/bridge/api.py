@@ -16,6 +16,7 @@ from backend.bridge.schemas import BridgeRequest, EmptyPayload, JobIdPayload
 from backend.core.app_shell import AppRuntime
 from backend.core.errors import AppError
 from backend.core.logging import reset_correlation_id, set_correlation_id
+from backend.legal import DISTRIBUTION, legal_terms
 from backend.modules.arc.schemas import (
     ArcDuplicatePayload,
     ArcExamScopedPayload,
@@ -238,6 +239,7 @@ def _handle_app_info(_payload: EmptyPayload) -> dict[str, Any]:
     return {
         "app_version": "0.1.0",
         "bridge_version": "1",
+        "distribution": DISTRIBUTION,
         "python_version": sys.version.split()[0],
         "platform": platform.platform(),
         "packages": {
@@ -250,6 +252,16 @@ def _handle_app_info(_payload: EmptyPayload) -> dict[str, Any]:
             "reportlab": _pkg_version("reportlab"),
             "openpyxl": _pkg_version("openpyxl"),
         },
+    }
+
+
+def _handle_app_legal(_payload: EmptyPayload) -> dict[str, Any]:
+    terms = legal_terms()
+    return {
+        "distribution": terms.distribution,
+        "eula_version": terms.eula_version,
+        "eula_status": terms.eula_status,
+        "eula_text": terms.eula_text,
     }
 
 
@@ -320,6 +332,7 @@ class BridgeApi:
         self._runtime = runtime
         self._registry = MethodRegistry()
         self._registry.register("app.info", EmptyPayload, _handle_app_info)
+        self._registry.register("app.legal", EmptyPayload, _handle_app_legal)
         self._registry.register("spike.solver_ping", EmptyPayload, _handle_solver_ping)
         self._registry.register(
             "cfg.number_policy.preview", NumberPolicyPreviewPayload, preview_numbers

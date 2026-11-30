@@ -1,4 +1,10 @@
 # Changelog
+## Unreleased — 2026-11-30
+- **LIC-01** (done, owner approved): freeware EULA `backend/legal/eula_id.md` (status approved) loaded via `backend.legal`; new bridge method `app.legal`; `app.info` reports `distribution: freeware`; About page `/tentang` renders the terms without HTML injection; tests `tests/unit/test_lic.py`, `frontend/src/lic.test.tsx` (not yet run); bridge contract and release notes updated.
+- **ADR-008** (owner decision): v1 distributed as freeware without activation; Rp150.000 pricing removed. LIC-01 repurposed to freeware EULA; LIC-02..04 and UIX-38 DEFERRED until a paid major version is decided; REL-06 renamed Public release gate. Docs updated: README, PRD, ARCHITECTURE, TESTING, RELEASE, ROADMAP, bridge contract, design system, backlog.
+- **Design**: new theme preset Mocha Soft (soft brown sidebar, neutral body, teal accent, Plus Jakarta Sans, Lucide 1.75) replaces Ocean Ledger; `design/mockup.html` rebuilt for all routes plus component sheet; `DESIGN_SYSTEM.md` tokens, contrast, category map and navigation IA updated; `MOCKUP_QA.md` records what is and is not verified.
+- **Design**: mockup restructured into concept "Meja Panitia" (owner: first version too mainstream): two-tier brown sidebar (stage rail + page pane with status meta), event timeline strip, stage-numbered page eyebrow, "Hari ini" dashboard with blockers per stage and time-axis agenda, time-axis exam calendar, room-plan denah, document shelf with paper thumbnails, master data list + inspector with participant ticket.
+
 ## 0.1.0-bak — 2026-11-26
 - **BAK-01..BAK-04**: Implemented Backup & Recovery vertical slice:
   - Alembic migration `0017_bak_tables` (`backup_records`, `backup_schedule_settings`).

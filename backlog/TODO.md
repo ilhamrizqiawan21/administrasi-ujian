@@ -571,21 +571,23 @@ Dependensi modul awal: FND. Dependency item di bawah bersifat gate, bukan urutan
   - Acceptance: Crash simulated; no partial publish or orphan visible.
   - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
 
-## LIC — Commercial licensing
+## LIC — Licensing (v1 freeware, ADR-008)
+v1 freeware: LIC-01 diubah menjadi syarat freeware; LIC-02..04 DEFERRED sampai owner memutuskan versi mayor berbayar.
 Dependensi modul awal: FND, CFG. Dependency item di bawah bersifat gate, bukan urutan kaku antar seluruh modul.
-- [ ] **LIC-01 [P1] Policy**
-  - Implementasi: Document Rp150k per school once, version scope/support/transfer and beta terms.
+- [x] **LIC-01 [P1] Policy**
+  - Implementasi: Freeware EULA (tanpa garansi, redistribusi, privasi/tanpa telemetry, catatan kemungkinan versi mayor berbayar tanpa penagihan surut) dan kebijakan dukungan; tampil di installer dan halaman Tentang.
+  - Status 30 Nov 2026: draf EULA `backend/legal/eula_id.md` (disetujui owner 30 Nov 2026), bridge `app.legal`, halaman Tentang `/tentang`, test `tests/unit/test_lic.py` & `frontend/src/lic.test.tsx`. Tampilan di installer menyusul di REL-02.
   - Acceptance: Owner approves written terms.
   - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
-- [ ] **LIC-02 [P1] Signer**
+- [ ] **LIC-02 [P1] Signer** — DEFERRED (ADR-008)
   - Implementasi: Separate offline license issuer key handling, signature format.
   - Acceptance: Private key never in repo/app; tamper rejected.
   - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
-- [ ] **LIC-03 [P1] Activation**
+- [ ] **LIC-03 [P1] Activation** — DEFERRED (ADR-008)
   - Implementasi: Import signed license, show institution/edition/status, offline validation.
   - Acceptance: No network/PII telemetry; valid and invalid fixtures.
   - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
-- [ ] **LIC-04 [P1] Grace & recovery**
+- [ ] **LIC-04 [P1] Grace & recovery** — DEFERRED (ADR-008)
   - Implementasi: Read-only/export/backup if license invalid, renewal/transfer flow.
   - Acceptance: No data loss; cannot falsely promise anti-piracy.
   - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
@@ -651,8 +653,8 @@ Dependensi modul awal: FND, BAK. Dependency item di bawah bersifat gate, bukan u
   - Implementasi: User guide and redacted diagnostics export, FAQ/restore instructions.
   - Acceptance: Nontechnical tester can install and restore.
   - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
-- [ ] **REL-06 [P1] Commercial gate**
-  - Implementasi: P1 acceptance, license issue and pilot signoff before price launch.
+- [ ] **REL-06 [P1] Public release gate**
+  - Implementasi: P1 acceptance, freeware EULA approved and pilot signoff before public release.
   - Acceptance: All P0/P1 gates pass or explicit scope reduction; no unsupported claims.
   - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
 

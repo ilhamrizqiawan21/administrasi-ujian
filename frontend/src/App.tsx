@@ -10,6 +10,7 @@ import {
   FileCode2,
   FileSpreadsheet,
   Grid2x2,
+  Info,
   LayoutDashboard,
   Network,
   Package,
@@ -33,6 +34,7 @@ import { FinancePage } from "./features/fin/FinancePage";
 import { LpjPage } from "./features/lpj/LpjPage";
 import { ArchivePage } from "./features/arc/ArchivePage";
 import { BackupPage } from "./features/bak/BackupPage";
+import { AboutPage } from "./features/lic/AboutPage";
 import type { ExamItem } from "./features/evt/types";
 import { MasterDataPage } from "./features/mst/MasterDataPage";
 import { ExecutionPage } from "./features/ops/ExecutionPage";
@@ -177,6 +179,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Backup & Pemulihan",
         route: "/backup",
         icon: <DatabaseBackup size={18} aria-hidden="true" />,
+      },
+      {
+        id: "tentang",
+        label: "Tentang",
+        route: "/tentang",
+        icon: <Info size={18} aria-hidden="true" />,
       },
       {
         id: "diagnostik",
@@ -392,6 +400,12 @@ export function App() {
                 { label: "Sistem" },
                 { label: "Template & Kop" },
               ]
+          : route === "/tentang"
+            ? [
+                { label: "Workspace", route: "/" },
+                { label: "Sistem" },
+                { label: "Tentang" },
+              ]
           : route === "/diagnostik"
             ? [
                 { label: "Workspace", route: "/" },
@@ -427,6 +441,8 @@ export function App() {
           ? "Pengaturan Lembaga"
           : route === "/templates"
             ? "Template & Branding"
+          : route === "/tentang"
+            ? "Tentang Aplikasi"
           : route === "/diagnostik"
             ? "Diagnostik Runtime"
             : "Dashboard Ujian";
@@ -547,6 +563,8 @@ export function App() {
           institutionId={activeInstitution.id}
           onRestored={() => void refreshBootstrap()}
         />
+      ) : route === "/tentang" ? (
+        <AboutPage info={info} />
       ) : route === "/diagnostik" ? (
         <DataTable
           data={packageRows}

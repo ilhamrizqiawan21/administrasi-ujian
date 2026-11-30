@@ -5,7 +5,7 @@ Python versi stabil yang kompatibel dengan pywebview, OR-Tools, PyInstaller (spi
 ## Struktur direktori target (belum dibuat)
 ```
 app/main.py
-backend/core/{config,errors,db,paths,logging,jobs,security,licensing}.py
+backend/core/{config,errors,db,paths,logging,jobs,security}.py  # licensing ditunda (ADR-008)
 backend/bridge/{api,schemas,registry}.py
 backend/modules/<domain>/{models,schemas,repository,service,policies}.py
 backend/engines/{scheduler,seating,documents,finance,reports}/
@@ -31,4 +31,4 @@ Solver, import besar, ekspor, backup di worker; UI hanya start/status/cancel. Bo
 Build Windows di Windows VM/CI runner; PyInstaller one-folder + Inno Setup agar startup cepat dan mudah debug; installer .exe offline, WebView2 Evergreen Standalone Installer resmi sesuai arsitektur bila diperlukan. Jangan download saat instalasi offline. Linux untuk dev dengan GTK/Qt sesuai dukungan. Gunakan fresh virtualenv Windows agar tidak menarik Qt tidak perlu. Sign jika sertifikat tersedia; jangan menyatakan SmartScreen bebas warning. Uninstall tidak menghapus data default; update in-place backup dan migration. Verify SHA256 dan notices dependency. Detail di 07-RELEASE.
 
 ## ADR awal
-ADR-001 local-first single writer, bukan SaaS. ADR-002 bridge allowlist, bukan REST umum. ADR-003 snapshot & revision per event. ADR-004 CP-SAT hard vs soft dengan validator independen. ADR-005 docx dan PDF native terpisah; tidak mengklaim pixel-identik. ADR-006 proprietary licensing offline, non-destructive. ADR-007 desktop sidebar override dari standar web topbar, lihat design system. Semua perubahan ADR perlu alasan, alternatif, risiko, approval.
+ADR-001 local-first single writer, bukan SaaS. ADR-002 bridge allowlist, bukan REST umum. ADR-003 snapshot & revision per event. ADR-004 CP-SAT hard vs soft dengan validator independen. ADR-005 docx dan PDF native terpisah; tidak mengklaim pixel-identik. ADR-006 proprietary licensing offline, non-destructive — ditunda oleh ADR-008. ADR-008 (30 Nov 2026, owner): v1 freeware tanpa aktivasi; LIC-02..04 ditunda sampai keputusan versi berbayar; alternatif yang ditolak: membangun lisensi sekarang lalu menonaktifkannya (kode mati, risiko bug); risiko: migrasi ke berbayar membutuhkan rilis mayor dan komunikasi jelas ke pengguna gratis. ADR-007 desktop sidebar override dari standar web topbar, lihat design system. Semua perubahan ADR perlu alasan, alternatif, risiko, approval.

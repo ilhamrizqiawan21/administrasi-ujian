@@ -1,7 +1,7 @@
 # Ujian Cerdas | Project inception kit
 **Baseline 0.1 — 24 November 2026** · Status: rancangan, belum merupakan aplikasi produksi.
 
-Aplikasi desktop administrasi ujian offline untuk SD/MI, SMP/MTs, SMA/MA, SMK, PKBM, pesantren dan lembaga lain. Harga target Rp150.000 per sekolah, sekali bayar untuk versi yang dibeli. Tidak ada kuota siswa, kegiatan atau cetak. Tidak membutuhkan akun cloud, API AI, ataupun koneksi internet. Source code proprietary/private. Kebijakan masa dukungan dan upgrade harus disepakati sebelum penjualan; usulan 12 bulan perbaikan versi, upgrade mayor terpisah.
+Aplikasi desktop administrasi ujian offline untuk SD/MI, SMP/MTs, SMA/MA, SMK, PKBM, pesantren dan lembaga lain. Versi 1 didistribusikan sebagai freeware (gratis, tanpa aktivasi); versi mayor mendatang mungkin berbayar tanpa mencabut hak pakai versi gratis yang sudah terpasang (ADR-008). Tidak ada kuota siswa, kegiatan atau cetak. Tidak membutuhkan akun cloud, API AI, ataupun koneksi internet. Source code proprietary/private. Syarat penggunaan freeware (EULA) dan kebijakan dukungan harus disetujui owner sebelum rilis publik.
 
 ## Mulai di sini
 1. `docs/01-PRD.md` — tujuan, scope, alur, aturan dan kriteria rilis.
@@ -17,7 +17,7 @@ Aplikasi desktop administrasi ujian offline untuk SD/MI, SMP/MTs, SMA/MA, SMK, P
 Ekstrak ZIP ke direktori kerja baru `ujian-cerdas`; git init; commit dokumen baseline; jadikan repo private. Jangan memulai semua modul bersamaan. Baca AGENTS.md, review keputusan produk, mulai spike FND-01. Implementasi dan versi dependency belum ditetapkan; validasi kompatibilitas Windows, pywebview, OR-Tools dan build sebelum mengunci versi.
 
 ## Prioritas
-P0 = pilot wajib; P1 = rilis komersial v1 (termasuk semua kebutuhan operasional utama); P2 = pasca v1/lanjutan yang tidak memblokir pilot. Harga Rp150.000 tidak berarti semua P2 dijanjikan saat rilis. Jangan menjual fitur yang belum teruji.
+P0 = pilot wajib; P1 = rilis publik v1 freeware (termasuk semua kebutuhan operasional utama); P2 = pasca v1/lanjutan yang tidak memblokir pilot. Rilis v1 tidak berarti semua P2 dijanjikan. Jangan menjual fitur yang belum teruji.
 
 ## Sumber desain
 Standar internal: https://github.com/ilhamrizqiawan21/standar-ui-project (main, tree SHA `87490c183b9d57b2600e3daa986171e84df4ab5c`, dibaca 24 Nov 2026). Paket ini menyimpan link dan keputusan turunan, bukan menduplikasi seluruh aturan global. Jika akses repo belum tersedia untuk agen, gunakan dokumen design system ini sebagai baseline sementara dan minta akses sebelum review UI akhir.

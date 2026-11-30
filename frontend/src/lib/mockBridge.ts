@@ -55,9 +55,18 @@ export async function invokeDevMock(
       return ok({
         app_version: "0.1.0-dev-mock",
         bridge_version: "1",
+        distribution: "freeware",
         python_version: "mock",
         platform: "browser-dev",
         packages: { mock: DEV_MOCK_MARKER },
+      });
+    case "app.legal":
+      return ok({
+        distribution: "freeware",
+        eula_version: "1.0",
+        eula_status: "draft",
+        eula_text:
+          "# Syarat Penggunaan\n\nBerlaku untuk mode pengembangan browser.\n\n## 1. Hak penggunaan\n\n1. Gratis tanpa aktivasi.\n2. Tanpa batas waktu.\n",
       });
     case "app.health":
       return ok({

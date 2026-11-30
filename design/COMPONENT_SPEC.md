@@ -266,7 +266,7 @@ Buka `mockup.html` melalui browser, pilih menu kiri, toggle light/dark, klik iko
 - **States dan acceptance:** Restore korup gagal tanpa data loss; backup mencakup DB+assets; open/export tetap tersedia saat lisensi invalid.
 - **Kontrak implementasi:** SQLite backup API, checksum manifest, path validation, atomic replace after confirmation.
 
-### UIX-38 · LocalLicenseDialog
+### UIX-38 · LocalLicenseDialog — DEFERRED (ADR-008, v1 freeware)
 
 - **Referensi visual:** [Screenshot](screenshots/19-backup.png) · backlog induk `LIC-01` · P1.
 - **Spesifikasi:** Impor file lisensi offline, lembaga, versi hak pakai, penjelasan expired/invalid.
