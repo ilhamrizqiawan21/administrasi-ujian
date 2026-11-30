@@ -18,15 +18,15 @@ import { SettingsPage } from "./features/cfg/SettingsPage";
 import type { OnboardingStatus } from "./features/cfg/types";
 import { DashboardPage } from "./features/evt/DashboardPage";
 import { EventsPage } from "./features/evt/EventsPage";
-import { FinancePage } from "./features/fin/FinancePage";
+import { FinancePage, type FinanceTab } from "./features/fin/FinancePage";
 import { LpjPage } from "./features/lpj/LpjPage";
 import { ArchivePage } from "./features/arc/ArchivePage";
 import { BackupPage } from "./features/bak/BackupPage";
 import { AboutPage } from "./features/lic/AboutPage";
 import type { ExamDashboardData, ExamItem } from "./features/evt/types";
 import { MasterDataPage, type MasterTab } from "./features/mst/MasterDataPage";
-import { ExecutionPage } from "./features/ops/ExecutionPage";
-import { CommitteePage } from "./features/com/CommitteePage";
+import { ExecutionPage, type ExecutionTab } from "./features/ops/ExecutionPage";
+import { CommitteePage, type CommitteeTab } from "./features/com/CommitteePage";
 import { DocumentCenterPage } from "./features/doc/DocumentCenterPage";
 import { ExpeditionPage } from "./features/exp/ExpeditionPage";
 import { SeatingPage } from "./features/rom/SeatingPage";
@@ -52,6 +52,24 @@ interface DiagnosticRow {
   version: string;
   status: string;
 }
+
+const EXEC_TABS: Record<string, ExecutionTab> = {
+  "/execution": "monitor",
+  "/execution/presensi": "students",
+  "/execution/petugas": "staff",
+  "/execution/insiden": "incidents",
+};
+const FIN_TABS: Record<string, FinanceTab> = {
+  "/finance": "rab",
+  "/finance/kas": "cashbook",
+  "/finance/honor": "honor",
+};
+const COM_TABS: Record<string, CommitteeTab> = {
+  "/committee": "roles",
+  "/committee/program": "program",
+  "/committee/rapat": "meetings",
+  "/committee/ttd": "signatories",
+};
 
 const MASTER_TABS: Record<string, MasterTab> = {
   "/master/siswa": "students",
@@ -284,10 +302,11 @@ export function App() {
           institutionId={activeInstitution.id}
           activeExam={activeExam}
         />
-      ) : route === "/committee" && activeInstitution ? (
+      ) : route in COM_TABS && activeInstitution ? (
         <CommitteePage
           institutionId={activeInstitution.id}
           activeExam={activeExam}
+          tab={COM_TABS[route]}
         />
       ) : route === "/tasks" && activeInstitution ? (
         <TasksPage
@@ -299,20 +318,22 @@ export function App() {
           institutionId={activeInstitution.id}
           activeExam={activeExam}
         />
-      ) : route === "/execution" && activeInstitution ? (
+      ) : route in EXEC_TABS && activeInstitution ? (
         <ExecutionPage
           institutionId={activeInstitution.id}
           activeExam={activeExam}
+          tab={EXEC_TABS[route]}
         />
       ) : route === "/documents" && activeInstitution ? (
         <DocumentCenterPage
           institutionId={activeInstitution.id}
           activeExam={activeExam}
         />
-      ) : route === "/finance" && activeInstitution ? (
+      ) : route in FIN_TABS && activeInstitution ? (
         <FinancePage
           institutionId={activeInstitution.id}
           activeExam={activeExam}
+          tab={FIN_TABS[route]}
         />
       ) : route === "/lpj" && activeInstitution ? (
         <LpjPage

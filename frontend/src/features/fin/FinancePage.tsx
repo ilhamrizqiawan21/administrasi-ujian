@@ -7,9 +7,13 @@ import { invokeBridge } from "../../lib/bridge";
 import type { ExamItem } from "../evt/types";
 import type { FinanceDetail } from "./types";
 
+export type FinanceTab = "rab" | "cashbook" | "honor";
+
 interface FinancePageProps {
   institutionId: string;
   activeExam: ExamItem | null;
+  /** Set by navigation; hides the internal tab bar. */
+  tab?: FinanceTab;
 }
 
 function getErrMsg(err: unknown, fallback: string): string {
@@ -20,11 +24,16 @@ function fmtIdr(val: number): string {
   return `Rp ${val.toLocaleString("id-ID")}`;
 }
 
-export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
+export function FinancePage({
+  institutionId,
+  activeExam,
+  tab: routeTab,
+}: FinancePageProps) {
   const { pushToast } = useToast();
   const [detail, setDetail] = useState<FinanceDetail | null>(null);
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<"rab" | "cashbook" | "honor">("rab");
+  const [tabState, setTab] = useState<FinanceTab>("rab");
+  const tab = routeTab ?? tabState;
 
   // Category modal
   const [showCatModal, setShowCatModal] = useState(false);
@@ -165,9 +174,9 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
 
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
-      <section className="uc-panel">
+      <section className={routeTab ? undefined : "uc-panel"}>
         <div
-          className="uc-panel-body"
+          className={routeTab ? undefined : "uc-panel-body"}
           style={{
             display: "flex",
             flexWrap: "wrap",
@@ -176,6 +185,7 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
             justifyContent: "space-between",
           }}
         >
+          {!routeTab && (
           <div className="uc-tabs" role="tablist" aria-label="Bagian keuangan">
             <TabButton
               selected={tab === "rab"}
@@ -199,6 +209,7 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
               Honorarium &amp; Kuitansi
             </TabButton>
           </div>
+          )}
 
           {detail && (
             <StatusIndicator

@@ -65,6 +65,9 @@ describe("Meja Panitia shell", () => {
     expect(resolvePage("/master/guru").section).toBe("Master data");
     expect(normalizeRoute("/master")).toBe("/master/siswa");
     expect(resolvePage("/unknown").page.route).toBe("/");
+    expect(resolvePage("/execution/presensi").stage.number).toBe("04");
+    expect(resolvePage("/finance/honor").section).toBe("Anggaran");
+    expect(resolvePage("/committee/rapat").page.title).toBe("Rapat & notulen");
   });
 
   it("maps jenjang labels to the design category colours", () => {

@@ -13,15 +13,30 @@ import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { shortDate } from "../../components/shared/EventStrip";
+import { PageActions } from "../../components/shared/PageActions";
 import { invokeBridge } from "../../lib/bridge";
 import type { ExamItem } from "../evt/types";
 import type { PlanItem } from "../ses/types";
 import type { OpsDetail, OpsRoomSessionItem, StudentAttState } from "./types";
 
+export type ExecutionTab = "monitor" | "students" | "staff" | "incidents";
+
 interface ExecutionPageProps {
   institutionId: string;
   activeExam: ExamItem | null;
+  /** Set by navigation; hides the internal tab bar. */
+  tab?: ExecutionTab;
 }
+
+const ATT_LABEL: Record<string, string> = {
+  unrecorded: "Belum dicatat",
+  present: "Hadir",
+  late: "Terlambat",
+  sick: "Sakit",
+  excused: "Izin",
+  absent: "Alpa",
+  substituted: "Diganti",
+};
 
 const STATE_LABEL: Record<string, string> = {
   scheduled: "Terjadwal",
@@ -36,15 +51,15 @@ function getErrMsg(err: unknown, fallback: string): string {
 export function ExecutionPage({
   institutionId,
   activeExam,
+  tab: routeTab,
 }: ExecutionPageProps) {
   const { pushToast } = useToast();
   const [plans, setPlans] = useState<PlanItem[]>([]);
   const [activePlanId, setActivePlanId] = useState("");
   const [detail, setDetail] = useState<OpsDetail | null>(null);
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<
-    "monitor" | "students" | "staff" | "incidents"
-  >("monitor");
+  const [tabState, setTab] = useState<ExecutionTab>("monitor");
+  const tab = routeTab ?? tabState;
   const [selectedRsId, setSelectedRsId] = useState("");
   const [includeConfidential, setIncludeConfidential] = useState(false);
 
@@ -243,9 +258,9 @@ export function ExecutionPage({
 
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
-      <section className="uc-panel">
+      <section className={routeTab ? undefined : "uc-panel"}>
         <div
-          className="uc-panel-body"
+          className={routeTab ? undefined : "uc-panel-body"}
           style={{
             display: "flex",
             flexWrap: "wrap",
@@ -254,6 +269,7 @@ export function ExecutionPage({
             justifyContent: "space-between",
           }}
         >
+          {!routeTab && (
           <div className="uc-tabs" role="tablist" aria-label="Bagian pelaksanaan">
             <TabButton
               selected={tab === "monitor"}
@@ -284,10 +300,13 @@ export function ExecutionPage({
               Insiden &amp; Susulan ({detail?.incidents.length ?? 0})
             </TabButton>
           </div>
-          <Button variant="secondary" onClick={() => void handleClosingComplete()}>
-            <CheckCircle2 size={16} aria-hidden="true" />
-            Verifikasi Penutupan
-          </Button>
+          )}
+          <PageActions>
+            <Button onClick={() => void handleClosingComplete()}>
+              <CheckCircle2 size={16} aria-hidden="true" />
+              Verifikasi penutupan
+            </Button>
+          </PageActions>
         </div>
       </section>
 
@@ -436,7 +455,7 @@ export function ExecutionPage({
                   <tr key={s.sitting_id}>
                     <td>{s.participant_number ?? "-"}</td>
                     <td>{s.display_name}</td>
-                    <td>{s.state}</td>
+                    <td>{ATT_LABEL[s.state] ?? s.state}</td>
                     <td style={{ display: "flex", gap: 6 }}>
                       <Button
                         variant="secondary"
@@ -484,7 +503,7 @@ export function ExecutionPage({
                     <td>{sl.role_code}</td>
                     <td>{sl.planned_name ?? "-"}</td>
                     <td>{sl.actual_name ?? "-"}</td>
-                    <td>{sl.state}</td>
+                    <td>{ATT_LABEL[sl.state] ?? sl.state}</td>
                   </tr>
                 ))}
               </tbody>

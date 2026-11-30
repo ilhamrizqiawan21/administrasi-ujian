@@ -62,10 +62,13 @@ export const STAGES: StageDef[] = [
       {
         label: "Kepanitiaan",
         pages: [
+          { route: "/committee", label: "Struktur panitia", title: "Struktur panitia" },
+          { route: "/committee/program", label: "Program kerja", title: "Program kerja" },
+          { route: "/committee/rapat", label: "Rapat", title: "Rapat & notulen" },
           {
-            route: "/committee",
-            label: "Panitia & rapat",
-            title: "Panitia & rapat",
+            route: "/committee/ttd",
+            label: "Penanda tangan",
+            title: "Penanda tangan",
           },
           { route: "/tasks", label: "Tugas & tenggat", title: "Tugas & tenggat" },
         ],
@@ -103,11 +106,14 @@ export const STAGES: StageDef[] = [
     sections: [
       {
         pages: [
+          { route: "/execution", label: "Monitoring", title: "Monitoring & berita acara" },
+          { route: "/execution/presensi", label: "Presensi", title: "Presensi peserta" },
           {
-            route: "/execution",
-            label: "Pelaksanaan",
-            title: "Pelaksanaan ujian",
+            route: "/execution/petugas",
+            label: "Presensi petugas",
+            title: "Presensi pengawas & panitia",
           },
+          { route: "/execution/insiden", label: "Insiden & susulan", title: "Insiden & ujian susulan" },
         ],
       },
     ],
@@ -133,11 +139,9 @@ export const STAGES: StageDef[] = [
       {
         label: "Anggaran",
         pages: [
-          {
-            route: "/finance",
-            label: "RAB & honorarium",
-            title: "RAB & honorarium",
-          },
+          { route: "/finance", label: "RAB & realisasi", title: "RAB & realisasi" },
+          { route: "/finance/kas", label: "Buku kas", title: "Buku kas" },
+          { route: "/finance/honor", label: "Honorarium", title: "Honorarium" },
         ],
       },
       {

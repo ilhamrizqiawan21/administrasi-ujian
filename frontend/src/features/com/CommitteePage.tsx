@@ -7,9 +7,13 @@ import { invokeBridge } from "../../lib/bridge";
 import type { ExamItem } from "../evt/types";
 import type { CommitteeDetail, OrgTreeNode } from "./types";
 
+export type CommitteeTab = "roles" | "program" | "meetings" | "signatories";
+
 interface CommitteePageProps {
   institutionId: string;
   activeExam: ExamItem | null;
+  /** Set by navigation; hides the internal tab bar. */
+  tab?: CommitteeTab;
 }
 
 function getErrMsg(err: unknown, fallback: string): string {
@@ -59,13 +63,13 @@ function OrgNodeView({ node, depth = 0 }: { node: OrgTreeNode; depth?: number })
 export function CommitteePage({
   institutionId,
   activeExam,
+  tab: routeTab,
 }: CommitteePageProps) {
   const { pushToast } = useToast();
   const [detail, setDetail] = useState<CommitteeDetail | null>(null);
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState<
-    "roles" | "program" | "meetings" | "signatories"
-  >("roles");
+  const [tabState, setTab] = useState<CommitteeTab>("roles");
+  const tab = routeTab ?? tabState;
 
   // Role modal
   const [showRoleModal, setShowRoleModal] = useState(false);
@@ -260,6 +264,7 @@ export function CommitteePage({
 
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
+      {!routeTab && (
       <div className="uc-tabs" role="tablist" aria-label="Bagian kepanitiaan">
         <TabButton
           selected={tab === "roles"}
@@ -286,6 +291,7 @@ export function CommitteePage({
           Penanda Tangan ({detail?.signatories.length ?? 0})
         </TabButton>
       </div>
+      )}
 
       {!detail ? (
         <section className="uc-panel">
