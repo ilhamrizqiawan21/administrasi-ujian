@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildTimeline, dateRange } from "./components/shared/EventStrip";
 import { levelCategory } from "./features/evt/DashboardPage";
+import { buildCalendar } from "./features/ses/ExamCalendar";
 import { STAGES, normalizeRoute, resolvePage } from "./lib/navigation";
 
 const exam = { starts_on: "2026-12-01", ends_on: "2026-12-07" };
@@ -72,5 +73,36 @@ describe("Meja Panitia shell", () => {
     expect(levelCategory("Kelas IX", 0)).toBe(1);
     expect(levelCategory("Kelas 12 IPA", 0)).toBe(1);
     expect(levelCategory("Paket C", 0)).toBe(2);
+  });
+
+  it("builds calendar days from sessions with lock and conflict flags", () => {
+    const req = (id: string, group: string, subject: string) => ({
+      id, group_id: group, group_label: group, exam_subject_id: subject,
+      subject_code: subject, subject_name: subject, duration_min: 90, mode: "paper",
+    });
+    const ses = (id: string, date: string) => ({
+      id, plan_id: "p", label: "Sesi 1", local_date: date, starts_at: "", ends_at: "",
+      start_local: "07:30", end_local: "09:00", sort_order: 1, mode: "paper" as const, revision: 1,
+    });
+    const model = buildCalendar(
+      {
+        plan: {} as never,
+        session_overlaps: [],
+        rooms: [],
+        sessions: [ses("s1", "2026-12-02"), ses("s2", "2026-12-01")],
+        requirements: [req("r1", "Kelas 7", "IPA"), req("r2", "Kelas 8", "IPS")],
+        papers: [
+          { id: "pa", room_session_id: "x", session_id: "s1", exam_room_id: "R1", requirement_id: "r1", group_id: "Kelas 7", locked: true },
+          { id: "pb", room_session_id: "y", session_id: "s1", exam_room_id: "R2", requirement_id: "r1", group_id: "Kelas 7", locked: false },
+        ],
+      },
+      [{ code: "X", message: "", conflicting_ids: ["pb"], resolution_path: "" }]
+    );
+    expect(model.days.map((d) => d.date)).toEqual(["2026-12-01", "2026-12-02"]);
+    expect(model.groups).toEqual(["Kelas 7", "Kelas 8"]);
+    expect(model.days[0].blocks[0].title).toBe("Sesi 1 · belum ada mapel");
+    const ipa = model.days[1].blocks[0];
+    expect(ipa).toMatchObject({ title: "IPA", lane: 0, locked: true, conflict: true, sub: "Sesi 1 · 2 ruang" });
+    expect(model.window).toEqual([420, 540]);
   });
 });

@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ToastProvider } from "./components/ui/Feedback";
 import { TimetablePage } from "./features/ses/TimetablePage";
 import { ThemeProvider } from "./lib/theme";
@@ -42,8 +42,15 @@ describe("SES-01..SES-07 Timetable UI", () => {
       </ThemeProvider>
     );
     expect(
-      await screen.findByText(/Kisi Jadwal · Revisi v1/)
+      await screen.findByText(/Kalender Jadwal · Revisi v1/)
     ).toBeInTheDocument();
+    const cal = screen.getByRole("group", { name: "Kalender jadwal ujian" });
+    expect(
+      within(cal).getByRole("button", { name: /^Bahasa Indonesia, 07\.30–09\.00, Sesi 1 · 1 ruang/ })
+    ).toBeInTheDocument();
+    expect(within(cal).getAllByText("Kelas 7").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Kisi ruang" }));
+    expect(screen.getByText(/Kisi Jadwal · Revisi v1/)).toBeInTheDocument();
     expect(screen.getByText(/R01/)).toBeInTheDocument();
   });
 });

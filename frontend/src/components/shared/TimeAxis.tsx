@@ -9,6 +9,8 @@ export interface TimeBlock {
   sub?: string;
   /** chart token index 1..6 for category colour; omit for neutral */
   category?: number;
+  locked?: boolean;
+  conflict?: boolean;
   onClick?: () => void;
 }
 
@@ -18,6 +20,9 @@ export interface TimeAxisProps {
   /** pixels per minute */
   ppm?: number;
   ariaLabel: string;
+  /** Shared [start,end] minutes so several axes line up. */
+  window?: [number, number];
+  showAxis?: boolean;
 }
 
 export function toMinutes(hhmm: string): number {
@@ -37,8 +42,15 @@ export function axisWindow(blocks: Pick<TimeBlock, "start" | "end">[]): [number,
   return [Math.floor(s / 60) * 60, Math.ceil(e / 60) * 60];
 }
 
-export function TimeAxis({ lanes, blocks, ppm = 1.25, ariaLabel }: TimeAxisProps) {
-  const [s, e] = axisWindow(blocks);
+export function TimeAxis({
+  lanes,
+  blocks,
+  ppm = 1.25,
+  ariaLabel,
+  window: win,
+  showAxis = true,
+}: TimeAxisProps) {
+  const [s, e] = win ?? axisWindow(blocks);
   const height = (e - s) * ppm;
   const marks: number[] = [];
   for (let m = s; m <= e; m += 30) marks.push(m);
@@ -47,12 +59,13 @@ export function TimeAxis({ lanes, blocks, ppm = 1.25, ariaLabel }: TimeAxisProps
 
   return (
     <div className="uc-tl-wrap" role="group" aria-label={ariaLabel}>
-      <div className="uc-lanehd" style={laneStyle}>
+      <div className={`uc-lanehd${showAxis ? "" : " no-axis"}`} style={laneStyle}>
         {lanes.map((l, i) => (
           <span key={i}>{l}</span>
         ))}
       </div>
-      <div className="uc-tl">
+      <div className={`uc-tl${showAxis ? "" : " no-axis"}`}>
+        {showAxis && (
         <div className="uc-tl-axis" style={{ height }}>
           {marks
             .filter((m) => m % 60 === 0)
@@ -62,6 +75,7 @@ export function TimeAxis({ lanes, blocks, ppm = 1.25, ariaLabel }: TimeAxisProps
               </span>
             ))}
         </div>
+        )}
         <div className="uc-tl-body" style={{ height }}>
           {marks.map((m) => (
             <div
@@ -85,7 +99,8 @@ export function TimeAxis({ lanes, blocks, ppm = 1.25, ariaLabel }: TimeAxisProps
               width: `calc(${100 / n}% - 6px)`,
               ...(b.category ? { ["--cat" as string]: `var(--chart-${b.category})` } : {}),
             };
-            const label = `${b.title}, ${fmtClock(b.start)}–${fmtClock(b.end)}${b.sub ? `, ${b.sub}` : ""}`;
+            const cls = `uc-ev${b.locked ? " is-lock" : ""}${b.conflict ? " is-conf" : ""}`;
+            const label = `${b.conflict ? "Konflik: " : ""}${b.title}, ${fmtClock(b.start)}–${fmtClock(b.end)}${b.sub ? `, ${b.sub}` : ""}`;
             const body = (
               <>
                 <b>{b.title}</b>
@@ -101,7 +116,7 @@ export function TimeAxis({ lanes, blocks, ppm = 1.25, ariaLabel }: TimeAxisProps
               <button
                 key={b.id}
                 type="button"
-                className="uc-ev"
+                className={cls}
                 style={style}
                 aria-label={label}
                 onClick={b.onClick}
@@ -109,7 +124,7 @@ export function TimeAxis({ lanes, blocks, ppm = 1.25, ariaLabel }: TimeAxisProps
                 {body}
               </button>
             ) : (
-              <div key={b.id} className="uc-ev" style={style} aria-label={label}>
+              <div key={b.id} className={cls} style={style} aria-label={label}>
                 {body}
               </div>
             );

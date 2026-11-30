@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ExamCalendar } from "./ExamCalendar";
 import { CheckCircle2, Lock, Plus, Shuffle, Unlock } from "lucide-react";
 import { Button, IconButton } from "../../components/ui/Button";
 import { StatePanel, StatusIndicator, useToast } from "../../components/ui/Feedback";
@@ -20,6 +21,7 @@ export function TimetablePage({ institutionId, activeExam }: TimetablePageProps)
   const [detail, setDetail] = useState<PlanDetail | null>(null);
   const [conflicts, setConflicts] = useState<ScheduleConflict[]>([]);
   const [dateFilter, setDateFilter] = useState<string>("ALL");
+  const [view, setView] = useState<"calendar" | "grid">("calendar");
 
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [sessionForm, setSessionForm] = useState({
@@ -306,6 +308,38 @@ export function TimetablePage({ institutionId, activeExam }: TimetablePageProps)
             </div>
           )}
 
+          <div className="uc-seg" role="group" aria-label="Tampilan jadwal">
+            <button
+              type="button"
+              aria-pressed={view === "calendar"}
+              onClick={() => setView("calendar")}
+            >
+              Kalender
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "grid"}
+              onClick={() => setView("grid")}
+            >
+              Kisi ruang
+            </button>
+          </div>
+
+          {view === "calendar" ? (
+            <section className="uc-panel">
+              <div className="uc-panel-head">
+                <h2>Kalender Jadwal · Revisi v{detail.plan.version}</h2>
+                <span className={`uc-badge ${detail.plan.state === "published" ? "is-success" : "is-warning"}`}>
+                  {detail.plan.state === "published" ? "Terbit" : "Draf"}
+                </span>
+              </div>
+              <ExamCalendar
+                detail={detail}
+                conflicts={conflicts}
+                onSelect={() => setView("grid")}
+              />
+            </section>
+          ) : (
           <section className="uc-panel">
             <div className="uc-panel-head">
               <h2>Kisi Jadwal · Revisi v{detail.plan.version}</h2>
@@ -410,6 +444,7 @@ export function TimetablePage({ institutionId, activeExam }: TimetablePageProps)
               </table>
             </div>
           </section>
+          )}
 
           {conflicts.length > 0 && (
             <section className="uc-panel" role="alert">

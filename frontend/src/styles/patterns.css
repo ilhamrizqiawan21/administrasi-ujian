@@ -343,6 +343,8 @@ button.uc-ev:hover {
   gap: 8px;
 }
 .uc-seg {
+  justify-self: start;
+  width: max-content;
   display: inline-flex;
   padding: 2px;
   border: 1px solid var(--border);
@@ -603,3 +605,60 @@ html[data-theme="dark"] .uc-thumb {
 .uc-tab:focus-visible {
   outline-offset: -2px;
 }
+
+.uc-lanehd.no-axis { margin-left: 0; }
+.uc-tl.no-axis { grid-template-columns: minmax(0, 1fr); }
+.uc-ev.is-conf { outline: 2px dashed var(--destructive); outline-offset: -2px; }
+.uc-ev.is-lock::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--muted-foreground);
+}
+
+/* Exam calendar: day columns × jenjang lanes */
+.uc-cal-wrap { overflow-x: auto; }
+.uc-cal {
+  display: grid;
+  grid-template-columns: 52px repeat(var(--days), minmax(180px, 1fr));
+  min-width: min-content;
+}
+.uc-cal-dh {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 10px 8px 6px;
+  background: var(--table-header);
+  border-bottom: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  text-align: center;
+}
+.uc-cal-dh b {
+  display: block;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.uc-cal-dh small { font-size: 12px; color: var(--muted-foreground); }
+.uc-cal-corner { background: var(--table-header); border-bottom: 1px solid var(--border); }
+.uc-cal-col { border-left: 1px solid var(--border); padding: 8px 4px 8px 0; }
+.uc-cal-axis { padding-top: 8px; }
+.uc-cal-axis .uc-tl-axis { margin-top: 24px; }
+.uc-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.uc-cal-axis .uc-tl { grid-template-columns: 52px; }
+.uc-cal-axis .uc-tl-body { display: none; }
+.uc-cal-axis .uc-lanehd { display: none; }
+.uc-cal-axis .uc-tl-axis { margin-top: 24px; }
