@@ -54,6 +54,14 @@ def fmt_date_long(iso: str) -> str:
     return f"{_DAYS[d.weekday()]}, {d.day} {_MONTHS[d.month - 1]} {d.year}"
 
 
+def fmt_date_full(iso: str) -> str:
+    """``2026-12-01`` -> ``1 Desember 2026`` (letter dates)."""
+    d = _parse_date(iso)
+    if d is None:
+        return iso or "—"
+    return f"{d.day} {_MONTHS[d.month - 1]} {d.year}"
+
+
 def fmt_time(hhmm: str) -> str:
     """``07:30`` -> ``07.30``."""
     return hhmm.replace(":", ".") if hhmm else "—"
@@ -108,6 +116,7 @@ class CardGrid:
     cards: list[Card]
     columns: int = 2
     large: bool = False
+    headline_pt: int = 0  # 0 = default for large/normal
 
 
 @dataclass(frozen=True)

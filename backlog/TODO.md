@@ -700,10 +700,10 @@ Dependensi: DOC context/rendering dan domain sumber masing-masing. Setiap tipe m
   - [ ] Context schema: person; name, role, editable clauses.
   - [ ] Template dan ekspor: DOCX PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
   - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-11 [P0] Surat tugas mengawas**
-  - [ ] Context schema: person; person, sessions, rooms, number.
-  - [ ] Template dan ekspor: DOCX PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-11 [P0] Surat tugas mengawas**
+  - [x] Context schema: person; person, sessions, rooms, number.
+  - [x] Template dan ekspor: DOCX PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
 - [ ] **DCT-12 [P1] Undangan rapat**
   - [ ] Context schema: meeting; agenda, date, recipients.
   - [ ] Template dan ekspor: DOCX PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
@@ -736,70 +736,70 @@ Dependensi: DOC context/rendering dan domain sumber masing-masing. Setiap tipe m
   - [ ] Context schema: scope; number, recipient, body, signatures.
   - [ ] Template dan ekspor: DOCX PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
   - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-20 [P0] Daftar nominasi peserta**
-  - [ ] Context schema: event/class; participant snapshot.
-  - [ ] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-21 [P0] Kartu peserta STS/SAS/SAT/kustom**
-  - [ ] Context schema: person; number, name, class, photo optional, period.
-  - [ ] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-22 [P0] Daftar ruang dan peserta**
-  - [ ] Context schema: room; room, ordered roster.
-  - [ ] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-23 [P0] Nomor meja**
-  - [ ] Context schema: seat; participant number, desk, room.
-  - [ ] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-24 [P0] Daftar hadir peserta**
-  - [ ] Context schema: room/session; planned participants, blank/actual marks.
-  - [ ] Template dan ekspor: PDF DOCX XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-20 [P0] Daftar nominasi peserta**
+  - [x] Context schema: event/class; participant snapshot.
+  - [x] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-21 [P0] Kartu peserta STS/SAS/SAT/kustom**
+  - [x] Context schema: person; number, name, class, photo optional, period.
+  - [x] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-22 [P0] Daftar ruang dan peserta**
+  - [x] Context schema: room; room, ordered roster.
+  - [x] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-23 [P0] Nomor meja**
+  - [x] Context schema: seat; participant number, desk, room.
+  - [x] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-24 [P0] Daftar hadir peserta**
+  - [x] Context schema: room/session; planned participants, blank/actual marks.
+  - [x] Template dan ekspor: PDF DOCX XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
 - [ ] **DCT-25 [P1] Daftar peserta susulan**
   - [ ] Context schema: session; absence, makeup eligibility.
   - [ ] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
   - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-26 [P0] Denah duduk**
-  - [ ] Context schema: room/session; seat coordinates, legend, board orientation.
-  - [ ] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-26 [P0] Denah duduk**
+  - [x] Context schema: room/session; seat coordinates, legend, board orientation.
+  - [x] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
 - [ ] **DCT-27 [P1] Denah lokasi ruang**
   - [ ] Context schema: event; room layout manual.
   - [ ] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
   - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-28 [P0] Label ruangan**
-  - [ ] Context schema: room; room code, capacity.
-  - [ ] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-28 [P0] Label ruangan**
+  - [x] Context schema: room; room code, capacity.
+  - [x] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
 - [ ] **DCT-29 [P1] Tata tertib ruang**
   - [ ] Context schema: room/event; editable clauses.
   - [ ] Template dan ekspor: DOCX PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
   - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-30 [P0] Jadwal ujian**
-  - [ ] Context schema: event; session, date, groups, mapel.
-  - [ ] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-31 [P0] Jadwal pengawas**
-  - [ ] Context schema: event; planned slots.
-  - [ ] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-32 [P0] Jadwal per kelas**
-  - [ ] Context schema: class; group requirements.
-  - [ ] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-33 [P0] Jadwal per ruang**
-  - [ ] Context schema: room; room sessions.
-  - [ ] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-34 [P0] Jadwal individu pengawas**
-  - [ ] Context schema: person; assignments, time.
-  - [ ] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
-- [ ] **DCT-35 [P0] Berita acara**
-  - [ ] Context schema: room/session; planned, actual counts, incidents, signatures.
-  - [ ] Template dan ekspor: DOCX PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
-  - [ ] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-30 [P0] Jadwal ujian**
+  - [x] Context schema: event; session, date, groups, mapel.
+  - [x] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-31 [P0] Jadwal pengawas**
+  - [x] Context schema: event; planned slots.
+  - [x] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-32 [P0] Jadwal per kelas**
+  - [x] Context schema: class; group requirements.
+  - [x] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-33 [P0] Jadwal per ruang**
+  - [x] Context schema: room; room sessions.
+  - [x] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-34 [P0] Jadwal individu pengawas**
+  - [x] Context schema: person; assignments, time.
+  - [x] Template dan ekspor: PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
+- [x] **DCT-35 [P0] Berita acara**
+  - [x] Context schema: room/session; planned, actual counts, incidents, signatures.
+  - [x] Template dan ekspor: DOCX PDF; kop, tanda tangan, ukuran/margin sesuai tipe.
+  - [x] Preview/golden test: scope benar, field wajib valid, nama panjang, halaman/hasil ekspor dapat dibuka.
 - [ ] **DCT-36 [P1] Daftar hadir pengawas**
   - [ ] Context schema: day/session; planned and actual staff.
   - [ ] Template dan ekspor: PDF XLSX; kop, tanda tangan, ukuran/margin sesuai tipe.

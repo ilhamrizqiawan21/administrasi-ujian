@@ -1,5 +1,5 @@
 # Agent handoff
-Status: FND-02..09, UI-01..12, CFG-01..06, MST-01..08, EVT-01..07, SES-01..07, ROM-01..08, SCH-01..08, COM-01..06, TSK-01..05, EXP-01..06, OPS-01..08, TPL-01..06, DOC-01..09, FIN-01..08, LPJ-01..05, ARC-01..04, BAK-01..04, LIC-01 and FND-01 completed; TPL-07 (P2 Visual canvas) pending.
+Status: FND-02..09, UI-01..12, CFG-01..06, MST-01..08, EVT-01..07, SES-01..07, ROM-01..08, SCH-01..08, COM-01..06, TSK-01..05, EXP-01..06, OPS-01..08, TPL-01..06, DOC-01..09, FIN-01..08, LPJ-01..05, ARC-01..04, BAK-01..04, LIC-01, FND-01 and DCT P0 (11, 20–24, 26, 28, 30–35) completed; TPL-07 (P2 Visual canvas) pending.
 - Current gate: G6 Backup & Recovery complete; next: `LIC-01` (freeware EULA, needs owner approval). LIC-02..04 DEFERRED (ADR-008).
 - Owner decisions: v1 freeware, no activation (ADR-008, 2026-11-30; future major may be paid, no retroactive charge, no speculative license hooks in v1); offline desktop; Python backend + React/TS with PyWebView; no plain-white-dominant UI; modern and anti-slop UI direction.
 - Technical decisions:
@@ -20,4 +20,5 @@ Status: FND-02..09, UI-01..12, CFG-01..06, MST-01..08, EVT-01..07, SES-01..07, R
 - Environment now Windows 11 x64 (2026-11-30). Linux `.venv` kept as untracked `.venv-linux-bak`; Windows venv via `uv sync --frozen`, frontend via `npm ci`.
 - FND-01 done: `uv run python -m app.main --native-smoke --smoke-report <path>` PASS (WebView2 158, bridge 95 ms, CP-SAT OPTIMAL, FK on). Run the same flag against the PyInstaller output in REL-01/QA-07. Window icon is still the Python default (fix in REL-01).
 - UI gap found: running app still uses the earlier teal theme/layout; mockup was redesigned to "Meja Panitia" + Mocha Soft. Needs a UI migration issue before pilot.
-- Next: DCT P0 catalog (above), then REL-01 PyInstaller --onedir (bundle `backend/legal/eula_id.md`, frontend/dist).
+- DCT P0 done (backend + bridge + tests): `doc.catalog`, `doc.generate` with `dct.*`. Catalog ids listed in `CATALOG` (`backend/modules/doc/catalog.py`). Legacy `kartu_peserta`/`daftar_hadir` paths untouched. Not yet in UI: the Documents page still lists legacy types; wiring the catalog shelf (scope pickers, readiness, preview) belongs with the Meja Panitia UI migration.
+- Next: REL-01 PyInstaller --onedir (bundle `backend/legal/eula_id.md`, frontend/dist, app icon), verify with `--native-smoke` on the built exe; then UI migration to Meja Panitia including DCT catalog shelf; then DCT P1.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import dataclasses
 import hashlib
 import json
 import re
@@ -21,6 +22,20 @@ from backend.modules.cfg.models import Institution
 from backend.modules.cfg.repository import CfgRepository
 from backend.modules.com.repository import ComRepository
 from backend.modules.com.service import validate_signatories_list
+from backend.modules.doc.catalog import (
+    build_content,
+    catalog_entries,
+    get_doc_type,
+    parse_scope,
+    scope_options,
+)
+from backend.modules.doc.catalog_loader import load_doc_data
+from backend.modules.doc.content import DocContent, Para
+from backend.modules.doc.content_render import (
+    render_content_docx,
+    render_content_pdf,
+    render_content_xlsx,
+)
 from backend.modules.doc.models import DocumentNumber, DocumentRun
 from backend.modules.doc.renderers import (
     render_docx_bytes,
@@ -30,6 +45,7 @@ from backend.modules.doc.renderers import (
 from backend.modules.doc.repository import DocRepository
 from backend.modules.doc.schemas import (
     DocBatchPayload,
+    DocCatalogPayload,
     DocGeneratePayload,
     DocReprintPayload,
     DocScopedPayload,
@@ -50,6 +66,23 @@ def sanitize_filename(name: str) -> str:
     """Sanitize filename for safe export without path traversal (DOC-05)."""
     clean = re.sub(r"[^A-Za-z0-9._-]+", "_", name.strip())
     return clean.strip("._") or "dokumen"
+
+
+def content_hash(content: DocContent) -> str:
+    """Stable hash of document content (number excluded; assigned at final)."""
+    raw = dataclasses.asdict(content)
+    raw.pop("number", None)
+    return hashlib.sha256(
+        json.dumps(raw, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
+
+
+def _render_content(content: DocContent, fmt: str, paper_size: str) -> bytes:
+    if fmt == "pdf":
+        return render_content_pdf(content, paper_size)
+    if fmt == "docx":
+        return render_content_docx(content, paper_size)
+    return render_content_xlsx(content)
 
 
 def _atomic_write(path: Path, data: bytes) -> None:
@@ -169,12 +202,18 @@ class DocService:
             runs_out = []
             nums_by_run: dict[str, str] = {}
             for run in runs:
-                if run.doc_type not in current_hashes:
-                    _, _, _, _, _, ch = self._build_context(
-                        session, inst, exam, run.doc_type, is_final=False
-                    )
-                    current_hashes[run.doc_type] = ch
-                is_stale = run.context_hash != current_hashes[run.doc_type]
+                key = f"{run.doc_type}|{run.plan_id}|{run.scope_json}"
+                if key not in current_hashes:
+                    if run.doc_type.startswith("dct."):
+                        current_hashes[key] = self._dct_hash_or_empty(
+                            session, inst, exam, run
+                        )
+                    else:
+                        _, _, _, _, _, ch = self._build_context(
+                            session, inst, exam, run.doc_type, is_final=False
+                        )
+                        current_hashes[key] = ch
+                is_stale = run.context_hash != current_hashes[key]
                 runs_out.append(
                     {
                         "id": run.id,
@@ -190,7 +229,135 @@ class DocService:
                 )
             return {"runs": runs_out}
 
+    def _dct_hash_or_empty(
+        self, session: Session, inst: Institution, exam: Exam, run: DocumentRun
+    ) -> str:
+        """Current content hash for a DCT run; empty when it can't be rebuilt."""
+        try:
+            data = load_doc_data(session, self._paths, inst, exam, run.plan_id)
+            scope = json.loads(run.scope_json or "{}")
+            return content_hash(build_content(run.doc_type, data, scope))
+        except (NotFoundError, ValidationError):
+            return ""
+
+    def catalog(self, payload: DocCatalogPayload) -> dict[str, Any]:
+        """DCT catalog with readiness and selectable scopes (read-only)."""
+        with session_scope(self._session_factory) as session:
+            inst, exam = self._require_exam(
+                session, payload.institution_id, payload.exam_id
+            )
+            data = load_doc_data(session, self._paths, inst, exam, payload.plan_id)
+            return {
+                "plan_version": data.plan_version,
+                "types": catalog_entries(data),
+                "scope_options": scope_options(data),
+            }
+
+    def _reserve_number(
+        self, session: Session, inst: Institution, exam: Exam, series: str, now: str
+    ) -> DocumentNumber:
+        existing = self._repo.list_numbers(session, inst.id, series)
+        next_seq = max((n.sequence for n in existing), default=0) + 1
+        num_row = DocumentNumber(
+            id=_new_id(),
+            institution_id=inst.id,
+            exam_id=exam.id,
+            series=series,
+            sequence=next_seq,
+            number_text=f"{next_seq:03d}/{series}/{exam.starts_on[:4]}",
+            doc_run_id=None,
+            status="active",
+            created_at=now,
+        )
+        session.add(num_row)
+        session.flush()
+        return num_row
+
+    def _generate_dct(self, payload: DocGeneratePayload) -> dict[str, Any]:
+        doc_type = get_doc_type(payload.doc_type)
+        if payload.format not in doc_type.formats:
+            raise ValidationError(
+                f"{doc_type.title} tidak tersedia dalam format "
+                f"{payload.format.upper()}."
+            )
+        scope = parse_scope(payload.scope)
+        if payload.is_final and doc_type.numbered and scope.staff_id is None:
+            raise ValidationError(
+                "Dokumen bernomor difinalkan satu per orang; pilih pengawas."
+            )
+        now = _now_iso()
+        with session_scope(self._session_factory) as session:
+            inst, exam = self._require_exam(
+                session, payload.institution_id, payload.exam_id
+            )
+            data = load_doc_data(session, self._paths, inst, exam, payload.plan_id)
+            content = doc_type.builder(data, scope)
+            ctx_hash = content_hash(content)
+            if payload.is_final and content.missing:
+                raise ConflictError(
+                    "Dokumen belum dapat difinalkan: " + " ".join(content.missing)
+                )
+            num_row: DocumentNumber | None = None
+            if payload.is_final and doc_type.numbered:
+                num_row = self._reserve_number(session, inst, exam, payload.series, now)
+                content.number = num_row.number_text
+            elif doc_type.numbered:
+                content.number = "(diberikan saat final)"
+            if not payload.is_final and content.missing:
+                content.blocks.insert(
+                    0,
+                    Para(
+                        "PRATINJAU — data belum lengkap: " + " ".join(content.missing)
+                    ),
+                )
+            try:
+                out_bytes = _render_content(content, payload.format, payload.paper_size)
+            except Exception as exc:
+                if num_row is not None:
+                    num_row.status = "voided"
+                raise ValidationError(f"Gagal merender dokumen: {exc}") from exc
+
+            out_hash = hashlib.sha256(out_bytes).hexdigest()
+            run_id = _new_id()
+            stem = payload.doc_type.removeprefix("dct.")
+            out_path = self._paths.exports_dir / sanitize_filename(
+                f"{stem}_{run_id[:8]}.{payload.format}"
+            )
+            _atomic_write(out_path, out_bytes)
+            run = DocumentRun(
+                id=run_id,
+                institution_id=inst.id,
+                exam_id=exam.id,
+                plan_id=payload.plan_id,
+                doc_type=payload.doc_type,
+                format=payload.format,
+                template_id=payload.template_id,
+                context_hash=ctx_hash,
+                scope_json=json.dumps(payload.scope, sort_keys=True),
+                status="final" if payload.is_final else "preview",
+                output_path=str(out_path),
+                output_hash=out_hash,
+                generated_at=now,
+                created_at=now,
+            )
+            session.add(run)
+            session.flush()
+            if num_row is not None:
+                num_row.doc_run_id = run.id
+                session.flush()
+            return {
+                "run_id": run.id,
+                "status": run.status,
+                "document_number": num_row.number_text if num_row else None,
+                "missing": content.missing,
+                "output_path": str(out_path),
+                "output_hash": out_hash,
+                "bytes_b64": base64.b64encode(out_bytes).decode("ascii"),
+            }
+
     def generate_document(self, payload: DocGeneratePayload) -> dict[str, Any]:
+        if payload.doc_type.startswith("dct."):
+            return self._generate_dct(payload)
         now = _now_iso()
         with session_scope(self._session_factory) as session:
             inst, exam = self._require_exam(

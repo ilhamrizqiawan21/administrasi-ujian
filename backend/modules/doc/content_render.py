@@ -254,7 +254,7 @@ def _pdf_table(block: TableBlock, width: float, st: dict[str, Any]) -> Table:
 def _pdf_cards(block: CardGrid, width: float, st: dict[str, Any]) -> Table:
     cols = max(1, block.columns)
     cell_w = width / cols
-    big = 22 if block.large else 12
+    big = block.headline_pt or (22 if block.large else 12)
     cells: list[Any] = []
     for card in block.cards:
         parts = [
@@ -402,7 +402,9 @@ def render_content_docx(content: DocContent, paper_size: str = "A4") -> bytes:
                         run = cp.add_run(line)
                         if li == 0:
                             run.bold = True
-                            run.font.size = Pt(22 if block.large else 13)
+                            run.font.size = Pt(
+                                block.headline_pt or (22 if block.large else 13)
+                            )
                     if card.caption:
                         cp = cell.add_paragraph(card.caption)
                         cp.alignment = WD_ALIGN_PARAGRAPH.CENTER

@@ -20,6 +20,8 @@ Use single exposed `invoke(request)` or explicitly enumerated methods; choose du
 | finance.post/reverse | entry, operation_key, revision | ledger entry | approvals/idempotency |
 | documents.preview | doc_type, scope, template_id, plan_id | preview asset, warnings | no numbering |
 | documents.generate | context, output_format, operation_key | job_id | scope & version |
+| doc.catalog | institution_id, exam_id, plan_id? | plan_version, types[{id,code,title,category,scope,formats,numbered,ready,missing}], scope_options{room,room_session,staff,class} | read-only (DCT) |
+| doc.generate (dct.*) | doc_type=`dct.<id>`, format, scope{room_id,room_session_id,staff_id,class_label,mode,place,issued_on}, is_final, series, paper_size | run_id, status, document_number, missing, output_hash, bytes_b64 | unknown scope rejected; final rejected while `missing`; numbered type final needs one staff_id |
 | jobs.status/cancel | job_id | job | owned scope |
 | files.pick | purpose | handle | native dialog, allowlist |
 | backup.create/restore | workspace/handle | job_id | verify & stage |

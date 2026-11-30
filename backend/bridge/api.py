@@ -69,6 +69,7 @@ from backend.modules.com.schemas import (
 from backend.modules.com.service import ComService
 from backend.modules.doc.schemas import (
     DocBatchPayload,
+    DocCatalogPayload,
     DocGeneratePayload,
     DocReprintPayload,
     DocScopedPayload,
@@ -807,6 +808,7 @@ class BridgeApi:
     def _register_doc_methods(self, runtime: AppRuntime) -> None:
         doc = DocService(runtime.session_factory, runtime.paths)
         self._registry.register("doc.detail", DocScopedPayload, doc.get_detail)
+        self._registry.register("doc.catalog", DocCatalogPayload, doc.catalog)
         self._registry.register(
             "doc.generate", DocGeneratePayload, doc.generate_document
         )

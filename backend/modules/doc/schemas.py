@@ -51,3 +51,11 @@ class DocReprintPayload(BaseModel):
     institution_id: str = Field(min_length=1)
     exam_id: str = Field(min_length=1)
     run_id: str = Field(min_length=1)
+
+
+class DocCatalogPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    institution_id: str = Field(min_length=1)
+    exam_id: str = Field(min_length=1)
+    plan_id: str | None = None
