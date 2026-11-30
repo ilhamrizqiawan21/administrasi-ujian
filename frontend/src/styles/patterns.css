@@ -662,3 +662,188 @@ html[data-theme="dark"] .uc-thumb {
 .uc-cal-axis .uc-tl-body { display: none; }
 .uc-cal-axis .uc-lanehd { display: none; }
 .uc-cal-axis .uc-tl-axis { margin-top: 24px; }
+
+/* Room plan (denah) */
+.uc-plan {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  padding: 24px 40px 32px;
+  margin: 4px;
+  border: 3px solid color-mix(in oklab, var(--foreground) 55%, var(--card));
+  border-radius: 4px;
+  overflow-x: auto;
+}
+.uc-plan-wall {
+  position: absolute;
+  left: -3px;
+  top: 120px;
+  display: grid;
+  gap: 48px;
+}
+.uc-plan-wall span {
+  display: block;
+  width: 8px;
+  height: 52px;
+  background: var(--card);
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  margin-left: -3px;
+}
+.uc-plan-door {
+  position: absolute;
+  right: -3px;
+  bottom: 24px;
+  width: 44px;
+  height: 44px;
+  border-top: 1px dashed var(--muted-foreground);
+  border-left: 1px dashed var(--muted-foreground);
+  border-top-left-radius: 44px;
+  background: var(--card);
+}
+.uc-plan-door span {
+  position: absolute;
+  right: 4px;
+  bottom: -20px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.uc-plan.is-board-bottom .uc-plan-door {
+  bottom: auto;
+  top: 24px;
+}
+.uc-plan-front {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 20px;
+}
+.uc-plan.is-board-bottom .uc-plan-front {
+  padding: 20px 0 0;
+}
+.uc-plan-board,
+.uc-plan-tdesk {
+  position: relative;
+}
+.uc-plan-board {
+  flex: 1;
+  max-width: 60%;
+  height: 12px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--foreground) 70%, var(--card));
+}
+.uc-plan-tdesk {
+  width: 96px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--muted-surface);
+}
+.uc-plan-board span,
+.uc-plan-tdesk span {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.uc-plan-rows {
+  display: grid;
+  gap: 18px 12px;
+}
+.uc-plan-aisle {
+  display: grid;
+  place-items: center;
+  writing-mode: vertical-rl;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.uc-desk {
+  --cat: var(--muted-foreground);
+  position: relative;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--cat) 7%, var(--card));
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast),
+    transform var(--motion-fast);
+}
+.uc-desk::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--cat);
+}
+.uc-desk::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 28px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 0 0 4px 4px;
+  background: color-mix(in oklab, var(--foreground) 18%, var(--card));
+}
+.uc-desk:hover:not(:disabled) {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+.uc-desk.is-sel {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.uc-desk.is-lock {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    color-mix(in oklab, var(--foreground) 5%, transparent) 6px 7px
+  );
+}
+.uc-desk.is-empty {
+  border-style: dashed;
+  background-color: transparent;
+  color: var(--muted-foreground);
+}
+.uc-desk.is-empty::before {
+  display: none;
+}
+.uc-desk:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.uc-desk-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.uc-desk b {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uc-desk small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,18 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-
-vi.mock("react-konva", () => ({
-  Stage: ({ children }: { children?: ReactNode }) => (
-    <div data-testid="konva-stage">{children}</div>
-  ),
-  Layer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  Rect: ({ onClick }: { onClick?: () => void }) => (
-    <button type="button" onClick={onClick} aria-label="seat-rect" />
-  ),
-  Text: ({ text }: { text?: string }) => <span>{text}</span>,
-}));
+import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { ToastProvider } from "./components/ui/Feedback";
 import { SeatingPage } from "./features/rom/SeatingPage";
@@ -48,7 +36,7 @@ describe("ROM-01..ROM-08 Seating & Denah UI", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders room list, konva canvas, diagnostics, and accessible seat table", async () => {
+  it("renders room list, room plan, diagnostics, and accessible seat table", async () => {
     render(
       <ThemeProvider>
         <ToastProvider>
@@ -61,7 +49,14 @@ describe("ROM-01..ROM-08 Seating & Denah UI", () => {
       expect(screen.getByText(/Denah R01 · Ruang 01/i)).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId("konva-stage")).toBeInTheDocument();
+    const plan = screen.getByRole("group", { name: "Meja peserta" });
+    const desk = within(plan).getByRole("button", { name: /^Meja R1C1S1, akses khusus: Siswa Satu/ });
+    expect(desk).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(desk);
+    expect(desk).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/Pilih kursi tujuan/)).toBeInTheDocument();
+    fireEvent.click(desk);
+    expect(desk).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByLabelText("Daftar Kursi Ruang")).toBeInTheDocument();
     expect(screen.getByText("Siswa Satu (001)")).toBeInTheDocument();
     expect(screen.getByText(/Alokasi Otomatis/)).toBeInTheDocument();

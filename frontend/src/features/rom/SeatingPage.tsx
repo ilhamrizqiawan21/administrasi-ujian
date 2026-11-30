@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Layer, Rect, Stage, Text } from "react-konva";
+import { RoomPlan } from "./RoomPlan";
 import {
   CheckCircle2,
   Lock,
@@ -9,8 +9,6 @@ import {
   Sparkles,
   Undo2,
   Unlock,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
@@ -48,16 +46,6 @@ const DEFAULT_POLICY: AllocationPolicy = {
   soft_same_class_weight: 5,
 };
 
-function readCssToken(name: string, fallback: string): string {
-  if (typeof window === "undefined" || typeof document === "undefined") {
-    return fallback;
-  }
-  const val = getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-  return val || fallback;
-}
-
 function getErrMsg(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
@@ -74,7 +62,6 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
   const [policy, setPolicy] = useState<AllocationPolicy>(DEFAULT_POLICY);
 
   // Canvas & interaction state
-  const [zoom, setZoom] = useState(1);
   const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<SwapHistoryEntry[]>([]);
   const [redoStack, setRedoStack] = useState<SwapHistoryEntry[]>([]);
@@ -389,32 +376,6 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
       </section>
     );
   }
-
-  // Konva canvas sizing & theme tokens
-  const tileW = 136;
-  const tileH = 68;
-  const gapX = 14;
-  const gapY = 14;
-  const pad = 20;
-  const stageW = activeRoom
-    ? pad * 2 +
-      activeRoom.cols *
-        (activeRoom.seats_per_desk * tileW +
-          (activeRoom.seats_per_desk - 1) * 6 +
-          gapX)
-    : 500;
-  const stageH = activeRoom
-    ? pad * 2 + activeRoom.rows * (tileH + gapY) + 44
-    : 300;
-
-  const surfaceBg = readCssToken("--bg-elevated", "#ffffff");
-  const disabledBg = readCssToken("--bg-muted", "#eef2f6");
-  const accentColor = readCssToken("--accent-primary", "#0f766e");
-  const borderSubtle = readCssToken("--border-subtle", "#cbd5e1");
-  const textPrimary = readCssToken("--text-primary", "#0f172a");
-  const textMuted = readCssToken("--text-secondary", "#475569");
-  const warnBg = readCssToken("--status-warning-bg", "#fef3c7");
-  const warnBorder = readCssToken("--status-warning-text", "#b45309");
 
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
@@ -757,34 +718,10 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
                   <p className="uc-sub">
                     {selectedSeatId
                       ? "Pilih kursi tujuan untuk menukar posisi."
-                      : "Klik dua kursi pada kanvas atau gunakan tabel di bawah untuk menukar posisi."}
+                      : "Pilih dua meja untuk menukar posisi, atau gunakan tabel di bawah."}
                   </p>
                 </div>
-                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-label="Perkecil kanvas"
-                    onClick={() =>
-                      setZoom((z) => Math.max(0.6, +(z - 0.1).toFixed(2)))
-                    }
-                  >
-                    <ZoomOut size={14} aria-hidden="true" />
-                  </Button>
-                  <span style={{ minWidth: 48, textAlign: "center" }}>
-                    {Math.round(zoom * 100)}%
-                  </span>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    aria-label="Perbesar kanvas"
-                    onClick={() =>
-                      setZoom((z) => Math.min(1.6, +(z + 0.1).toFixed(2)))
-                    }
-                  >
-                    <ZoomIn size={14} aria-hidden="true" />
-                  </Button>
-                </div>
+
               </div>
 
               <div
@@ -792,135 +729,14 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
                 style={{ overflowX: "auto", paddingBottom: "var(--space-4)" }}
               >
                 {activeRoom && (
-                  <Stage
-                    width={stageW * zoom}
-                    height={stageH * zoom}
-                    scaleX={zoom}
-                    scaleY={zoom}
-                  >
-                    <Layer>
-                      {/* Board orientation indicator */}
-                      <Rect
-                        x={pad}
-                        y={
-                          activeRoom.board_position === "top" ? 10 : stageH - 34
-                        }
-                        width={Math.max(200, stageW - pad * 2)}
-                        height={24}
-                        cornerRadius={6}
-                        fill={disabledBg}
-                        stroke={borderSubtle}
-                        strokeWidth={1}
-                      />
-                      <Text
-                        x={pad}
-                        y={
-                          activeRoom.board_position === "top" ? 16 : stageH - 28
-                        }
-                        width={Math.max(200, stageW - pad * 2)}
-                        align="center"
-                        text="PAPAN TULIS / PENGAWAS"
-                        fontSize={11}
-                        fontStyle="bold"
-                        fill={textMuted}
-                      />
-
-                      {roomSeats.map((seat) => {
-                        const topOffset =
-                          activeRoom.board_position === "top" ? 44 : 10;
-                        const deskBlockW =
-                          activeRoom.seats_per_desk * tileW +
-                          (activeRoom.seats_per_desk - 1) * 6 +
-                          gapX;
-                        const x =
-                          pad +
-                          (seat.desk_col - 1) * deskBlockW +
-                          (seat.seat_index - 1) * (tileW + 6);
-                        const y =
-                          topOffset + (seat.desk_row - 1) * (tileH + gapY);
-
-                        const isSelected = selectedSeatId === seat.id;
-                        const isDisabled = seat.enabled === 0;
-                        const hasPart = seat.participant !== null;
-                        const bgFill = isDisabled
-                          ? disabledBg
-                          : isSelected
-                            ? warnBg
-                            : surfaceBg;
-                        const strokeColor = isSelected
-                          ? warnBorder
-                          : hasPart
-                            ? accentColor
-                            : borderSubtle;
-
-                        return (
-                          <Rect
-                            key={`rect-${seat.id}`}
-                            x={x}
-                            y={y}
-                            width={tileW}
-                            height={tileH}
-                            cornerRadius={8}
-                            fill={bgFill}
-                            stroke={strokeColor}
-                            strokeWidth={isSelected ? 2.5 : 1.5}
-                            onClick={() => handleSeatAction(seat)}
-                            onTap={() => handleSeatAction(seat)}
-                          />
-                        );
-                      })}
-
-                      {roomSeats.map((seat) => {
-                        const topOffset =
-                          activeRoom.board_position === "top" ? 44 : 10;
-                        const deskBlockW =
-                          activeRoom.seats_per_desk * tileW +
-                          (activeRoom.seats_per_desk - 1) * 6 +
-                          gapX;
-                        const x =
-                          pad +
-                          (seat.desk_col - 1) * deskBlockW +
-                          (seat.seat_index - 1) * (tileW + 6);
-                        const y =
-                          topOffset + (seat.desk_row - 1) * (tileH + gapY);
-
-                        const markers = [
-                          seat.accessible ? "[A]" : "",
-                          seat.locked ? "[K]" : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" ");
-
-                        const primaryLine =
-                          seat.enabled === 0
-                            ? "Nonaktif"
-                            : seat.participant
-                              ? seat.participant.display_name
-                              : "Kosong";
-                        const secondaryLine =
-                          seat.enabled === 0
-                            ? ""
-                            : seat.participant
-                              ? `${seat.participant.participant_number ?? "-"} · ${seat.participant.level_label}/${seat.participant.class_label}`
-                              : "Siap diisi";
-
-                        return (
-                          <Text
-                            key={`txt-${seat.id}`}
-                            x={x + 8}
-                            y={y + 8}
-                            width={tileW - 16}
-                            height={tileH - 12}
-                            text={`${seat.seat_code} ${markers}\n${primaryLine}\n${secondaryLine}`}
-                            fontSize={11}
-                            lineHeight={1.35}
-                            fill={seat.enabled === 0 ? textMuted : textPrimary}
-                            listening={false}
-                          />
-                        );
-                      })}
-                    </Layer>
-                  </Stage>
+                  <RoomPlan
+                    rows={activeRoom.rows}
+                    cols={activeRoom.cols}
+                    boardPosition={activeRoom.board_position}
+                    seats={roomSeats}
+                    selectedSeatId={selectedSeatId}
+                    onSeat={handleSeatAction}
+                  />
                 )}
               </div>
             </section>
