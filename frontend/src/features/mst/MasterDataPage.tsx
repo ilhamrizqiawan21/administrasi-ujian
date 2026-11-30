@@ -6,6 +6,7 @@ import { RowActions } from "../../components/shared/RowActions";
 import { Button, ExportActionGroup, TabButton } from "../../components/ui/Button";
 import type { ExamItem, ExamParticipantItem } from "../evt/types";
 import { StudentInspector } from "./StudentInspector";
+import { PageActions } from "../../components/shared/PageActions";
 import { StatePanel, StatusIndicator, useToast } from "../../components/ui/Feedback";
 import {
   IdentifierField,
@@ -459,7 +460,7 @@ export function MasterDataPage({
             ))}
           </div>
         )}
-        <div className="uc-actions">
+        <PageActions>
 
         {importableTab && (
           <Button
@@ -531,7 +532,7 @@ export function MasterDataPage({
             Tambah Ruang
           </Button>
         )}
-        </div>
+        </PageActions>
       </div>
 
       {tab === "subjects" && subjectWarnings.length > 0 && (

@@ -9,6 +9,7 @@ import {
 } from "../../components/ui/Feedback";
 import { SelectField } from "../../components/ui/FormFields";
 import { CRUDModal } from "../../components/ui/Modal";
+import { PageActions } from "../../components/shared/PageActions";
 import { invokeBridge } from "../../lib/bridge";
 import type { ExamItem } from "../evt/types";
 import type {
@@ -238,7 +239,7 @@ export function DocumentCenterPage({
 
   return (
     <>
-      <div className="uc-toolbar-row">
+      <PageActions>
         <div className="uc-seg" role="group" aria-label="Tampilan">
           <button
             type="button"
@@ -259,7 +260,7 @@ export function DocumentCenterPage({
           <RefreshCw size={14} aria-hidden="true" />
           Muat ulang
         </Button>
-      </div>
+      </PageActions>
 
       {loadError && (
         <section className="uc-panel" role="alert">

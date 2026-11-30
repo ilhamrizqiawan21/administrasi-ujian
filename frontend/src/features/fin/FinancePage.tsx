@@ -255,9 +255,9 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
                   {detail.variance.map((v) => (
                     <tr key={v.category_id}>
                       <td>{v.category_label}</td>
-                      <td>{fmtIdr(v.approved_rab_idr)}</td>
-                      <td>{fmtIdr(v.actual_expense_idr)}</td>
-                      <td>{fmtIdr(v.remaining_idr)}</td>
+                      <td className="uc-td-num">{fmtIdr(v.approved_rab_idr)}</td>
+                      <td className="uc-td-num">{fmtIdr(v.actual_expense_idr)}</td>
+                      <td className="uc-td-num">{fmtIdr(v.remaining_idr)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -298,7 +298,7 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
                     <td>{c.entry_date}</td>
                     <td>{c.category_label}</td>
                     <td>{c.kind}</td>
-                    <td>{fmtIdr(c.amount_idr)}</td>
+                    <td className="uc-td-num">{fmtIdr(c.amount_idr)}</td>
                     <td>{c.state}</td>
                     <td>
                       {c.running_balance_idr !== null
@@ -351,7 +351,7 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
                   <tr key={h.id}>
                     <td>{h.person_name}</td>
                     <td>{h.role_code}</td>
-                    <td>{fmtIdr(h.amount_idr)}</td>
+                    <td className="uc-td-num">{fmtIdr(h.amount_idr)}</td>
                     <td>{h.amount_words}</td>
                     <td>{h.state}</td>
                   </tr>

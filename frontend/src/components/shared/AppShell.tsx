@@ -19,6 +19,7 @@ import {
   type StageId,
 } from "../../lib/navigation";
 import { Breadcrumb } from "./Breadcrumb";
+import { PAGE_ACTIONS_ID } from "./PageActions";
 
 export interface EventOption {
   id: string;
@@ -317,7 +318,9 @@ export function AppShell({
                 <h1>{pageTitle ?? page.title}</h1>
                 {pageDescription && <p>{pageDescription}</p>}
               </div>
-              {pageActions && <div className="uc-actions">{pageActions}</div>}
+              <div className="uc-actions" id={PAGE_ACTIONS_ID}>
+                {pageActions}
+              </div>
             </div>
             <div className="uc-page-b">{children}</div>
           </div>
