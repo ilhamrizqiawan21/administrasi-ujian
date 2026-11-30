@@ -81,12 +81,30 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Run headless foundation verification.",
     )
+    parser.add_argument(
+        "--native-smoke",
+        action="store_true",
+        help="Open native window, exercise JS bridge and solver, then exit.",
+    )
+    parser.add_argument(
+        "--smoke-report",
+        type=Path,
+        default=None,
+        help="Write native smoke JSON report to this path.",
+    )
     args = parser.parse_args(argv)
 
     if args.self_test:
         return run_self_test()
 
     index_html = _resolve_frontend_entry()
+    if args.native_smoke:
+        from app.native_smoke import run_native_smoke
+
+        if not index_html.exists():
+            print(f"Frontend build tidak ditemukan di {index_html}.", file=sys.stderr)
+            return 1
+        return run_native_smoke(index_html, args.smoke_report)
     runtime: AppRuntime | None = None
     try:
         runtime = bootstrap_runtime()

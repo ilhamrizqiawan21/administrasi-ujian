@@ -11,10 +11,10 @@ Baseline 24 Nov 2026. All unchecked: none implemented. P0 pilot, P1 commercial v
 
 ## FND — Foundation
 Dependensi modul awal: none. Dependency item di bawah bersifat gate, bukan urutan kaku antar seluruh modul.
-- [ ] **FND-01 [P0] Stack spike**
+- [x] **FND-01 [P0] Stack spike**
   - Implementasi: Buat spike Python/pywebview + Vite, SQLite dan OR-Tools pada Windows x64; pilih versi kompatibel dan lock dependencies.
   - Acceptance: Native window, bridge dan solver kecil jalan; versi & log dicatat.
-  - Bukti: test/visual check atau log yang sesuai; catat di PR dan tautkan ID.
+  - Bukti: `uv run python -m app.main --native-smoke` PASS pada Windows 11 x64 (2026-11-30): WebView2 158 (edgechromium), React render, bridge JS→Python 3 panggilan 95 ms, CP-SAT OPTIMAL, FK aktif; Python 3.13.0, pywebview 6.2.1, pythonnet 3.2.1, ortools 9.15.6755, sqlalchemy 2.1.9, alembic 1.20.1 (terkunci di `uv.lock`). Screenshot jendela native 1366×768.
 - [x] **FND-02 [P0] Repository layout**
   - Implementasi: Init repo private, struktur modular, .gitignore data/secret, lint/format/typecheck dan CI.
   - Acceptance: CI gagal jika lint/test/typecheck gagal; tidak ada data siswa.

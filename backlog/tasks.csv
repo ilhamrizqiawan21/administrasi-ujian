@@ -1,5 +1,5 @@
 ﻿id,module,priority,component,implementation,acceptance_criteria,dependency,status
-FND-01,FND,P0,Stack spike,"Buat spike Python/pywebview + Vite, SQLite dan OR-Tools pada Windows x64; pilih versi kompatibel dan lock dependencies","Native window, bridge dan solver kecil jalan; versi & log dicatat",—,TODO
+FND-01,FND,P0,Stack spike,"Buat spike Python/pywebview + Vite, SQLite dan OR-Tools pada Windows x64; pilih versi kompatibel dan lock dependencies","Native window, bridge dan solver kecil jalan; versi & log dicatat",—,DONE
 FND-02,FND,P0,Repository layout,"Init repo private, struktur modular, .gitignore data/secret, lint/format/typecheck dan CI",CI gagal jika lint/test/typecheck gagal; tidak ada data siswa,—,DONE
 FND-03,FND,P0,Application shell,"Composition root, startup splash minimal, exception boundary dan orderly shutdown",Crash startup menampilkan recovery; window ditutup tanpa transaksi menggantung,—,DONE
 FND-04,FND,P0,Storage paths,"Platformdirs, folder per lembaga dan permission check, single-instance lock",Dua instance tidak menulis DB yang sama; folder read-only ditolak,—,DONE
