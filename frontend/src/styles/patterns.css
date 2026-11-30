@@ -949,3 +949,17 @@ html[data-theme="dark"] .uc-thumb {
     position: static;
   }
 }
+
+/* Inline filter row (toolbar selects) */
+.uc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.uc-filters .uc-input,
+.uc-filters .uc-select {
+  width: auto;
+  min-width: 150px;
+  height: 32px;
+}

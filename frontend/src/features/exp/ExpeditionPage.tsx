@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { planStateLabel } from "../../lib/labels";
 import { ArrowLeftRight, FileUp, Package, Plus, Printer, Sparkles } from "lucide-react";
 import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
@@ -415,7 +416,7 @@ export function ExpeditionPage({
               >
                 {plans.map((p) => (
                   <option key={p.id} value={p.id}>
-                    v{p.version} ({p.state})
+                    v{p.version} ({planStateLabel(p.state)})
                   </option>
                 ))}
               </select>

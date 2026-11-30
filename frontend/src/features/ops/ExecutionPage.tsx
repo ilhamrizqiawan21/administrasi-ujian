@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { planStateLabel } from "../../lib/labels";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
 import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
+import { shortDate } from "../../components/shared/EventStrip";
 import { invokeBridge } from "../../lib/bridge";
 import type { ExamItem } from "../evt/types";
 import type { PlanItem } from "../ses/types";
@@ -20,6 +22,12 @@ interface ExecutionPageProps {
   institutionId: string;
   activeExam: ExamItem | null;
 }
+
+const STATE_LABEL: Record<string, string> = {
+  scheduled: "Terjadwal",
+  in_progress: "Berlangsung",
+  finished: "Selesai",
+};
 
 function getErrMsg(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
@@ -305,7 +313,7 @@ export function ExecutionPage({
             >
               {plans.map((p) => (
                 <option key={p.id} value={p.id}>
-                  v{p.version} ({p.state})
+                  v{p.version} ({planStateLabel(p.state)})
                 </option>
               ))}
             </select>
@@ -326,7 +334,7 @@ export function ExecutionPage({
                 {detail.room_sessions.map((rs) => (
                   <tr key={rs.room_session_id}>
                     <td>
-                      {rs.local_date} · {rs.session_label}
+                      {shortDate(rs.local_date)} · {rs.session_label}
                     </td>
                     <td>
                       {rs.room_code} · {rs.room_name}
@@ -340,7 +348,7 @@ export function ExecutionPage({
                               ? "warning"
                               : "neutral"
                         }
-                        label={rs.actual_state}
+                        label={STATE_LABEL[rs.actual_state] ?? rs.actual_state}
                       />
                     </td>
                     <td>

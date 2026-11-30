@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { planStateLabel } from "../../lib/labels";
 import { RoomPlan } from "./RoomPlan";
 import {
   CheckCircle2,
@@ -15,6 +16,7 @@ import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import type { ExamItem } from "../evt/types";
 import type { PlanItem } from "../ses/types";
+import { PageActions } from "../../components/shared/PageActions";
 import { invokeBridge } from "../../lib/bridge";
 import type {
   AllocationPolicy,
@@ -412,7 +414,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
                 ) : (
                   plans.map((p) => (
                     <option key={p.id} value={p.id}>
-                      v{p.version} ({p.state}) · rev {p.revision}
+                      v{p.version} ({planStateLabel(p.state)}) · rev {p.revision}
                     </option>
                   ))
                 )}
@@ -438,9 +440,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
             )}
           </div>
 
-          <div
-            style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}
-          >
+          <PageActions>
             <Button
               variant="secondary"
               disabled={!detail || isReadOnly || undoStack.length === 0}
@@ -491,7 +491,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
                 Terbitkan
               </Button>
             )}
-          </div>
+          </PageActions>
         </div>
       </section>
 
@@ -957,7 +957,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
             >
               <p className="uc-sub">
                 {printCtx.exam_title} · {printCtx.room_name} (
-                {printCtx.plan_state}) · Papan:{" "}
+                {planStateLabel(printCtx.plan_state)}) · Papan:{" "}
                 {printCtx.board_position === "top" ? "Atas" : "Bawah"}
               </p>
               <label style={{ display: "flex", gap: 6, alignItems: "center" }}>

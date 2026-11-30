@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { planStateLabel } from "../../lib/labels";
 import {
   CheckCircle2,
   Lock,
@@ -11,6 +12,15 @@ import {
 import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
+import { PageActions } from "../../components/shared/PageActions";
+import { shortDate } from "../../components/shared/EventStrip";
+
+const ROLE_LABEL: Record<string, string> = {
+  primary: "Pengawas 1",
+  secondary: "Pengawas 2",
+  proctor: "Proktor",
+  backup: "Cadangan",
+};
 import { invokeBridge } from "../../lib/bridge";
 import type { ExamItem } from "../evt/types";
 import type { PlanItem } from "../ses/types";
@@ -182,7 +192,7 @@ export function InvigilationPage({
   const distinctSessions = useMemo(() => {
     const map = new Map<string, string>();
     for (const s of detail?.slots ?? []) {
-      map.set(s.session_id, `${s.local_date} · ${s.session_label}`);
+      map.set(s.session_id, `${shortDate(s.local_date)} · ${s.session_label}`);
     }
     return Array.from(map.entries());
   }, [detail]);
@@ -390,7 +400,7 @@ export function InvigilationPage({
                 ) : (
                   plans.map((p) => (
                     <option key={p.id} value={p.id}>
-                      v{p.version} ({p.state}) · rev {p.revision}
+                      v{p.version} ({planStateLabel(p.state)}) · rev {p.revision}
                     </option>
                   ))
                 )}
@@ -416,7 +426,7 @@ export function InvigilationPage({
             )}
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+          <PageActions>
             <Button
               variant="secondary"
               disabled={!detail || isReadOnly}
@@ -443,7 +453,7 @@ export function InvigilationPage({
                 Terbitkan
               </Button>
             )}
-          </div>
+          </PageActions>
         </div>
       </section>
 
@@ -504,7 +514,7 @@ export function InvigilationPage({
             <section className="uc-panel">
               <div className="uc-panel-head">
                 <h2>Grid Penugasan Pengawas</h2>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <div className="uc-filters">
                   <select
                     className="uc-input"
                     aria-label="Filter Tanggal"
@@ -561,11 +571,12 @@ export function InvigilationPage({
                     {filteredSlots.map((sl) => (
                       <tr key={sl.id}>
                         <td>
-                          {sl.local_date} · {sl.session_label}
+                          {shortDate(sl.local_date)} · {sl.session_label}
                         </td>
                         <td>{sl.room_code}</td>
                         <td>
-                          {sl.role_code} #{sl.slot_index}
+                          {ROLE_LABEL[sl.role_code] ?? sl.role_code}
+                          {sl.slot_index > 1 ? ` ${sl.slot_index}` : ""}
                         </td>
                         <td>
                           {sl.person_name ? (

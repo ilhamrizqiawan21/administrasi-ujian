@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { planStateLabel } from "../../lib/labels";
 import { ExamCalendar } from "./ExamCalendar";
+import { PageActions } from "../../components/shared/PageActions";
 import { CheckCircle2, Lock, Plus, Shuffle, Unlock } from "lucide-react";
 import { Button, IconButton } from "../../components/ui/Button";
 import { StatePanel, StatusIndicator, useToast } from "../../components/ui/Feedback";
@@ -230,7 +232,7 @@ export function TimetablePage({ institutionId, activeExam }: TimetablePageProps)
           >
             {plans.map((p) => (
               <option key={p.id} value={p.id}>
-                Revisi v{p.version} · {p.state}
+                Revisi v{p.version} · {planStateLabel(p.state)}
               </option>
             ))}
           </select>
@@ -272,17 +274,19 @@ export function TimetablePage({ institutionId, activeExam }: TimetablePageProps)
             >
               Tempatkan Mapel
             </Button>
-            <Button variant="secondary" size="sm" onClick={handleAutoGenerate}>
-              <Shuffle size={14} aria-hidden="true" />
-              Generate Otomatis
-            </Button>
-            <Button variant="neutral" size="sm" onClick={handleValidate}>
-              <CheckCircle2 size={14} aria-hidden="true" />
-              Validasi
-            </Button>
-            <Button variant="primary" size="sm" onClick={handlePublish}>
-              Terbitkan
-            </Button>
+            <PageActions>
+              <Button onClick={handleAutoGenerate}>
+                <Shuffle size={16} aria-hidden="true" />
+                Generate otomatis
+              </Button>
+              <Button onClick={handleValidate}>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                Validasi
+              </Button>
+              <Button variant="primary" onClick={handlePublish}>
+                Terbitkan
+              </Button>
+            </PageActions>
           </>
         )}
       </div>
@@ -359,7 +363,7 @@ export function TimetablePage({ institutionId, activeExam }: TimetablePageProps)
                   ))}
                 </select>
                 <StatusIndicator
-                  label={detail.plan.state}
+                  label={planStateLabel(detail.plan.state)}
                   tone={detail.plan.state === "published" ? "success" : "warning"}
                 />
               </div>
