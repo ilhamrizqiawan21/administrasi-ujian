@@ -777,7 +777,16 @@ export async function invokeDevMock(
             id: "lh-1",
             name: "Kop Resmi",
             mode: "manual",
-            config: {},
+            config: {
+              header_lines: [
+                "MTs Nusantara",
+                "Jl. Merdeka No. 10, Kota Sukamaju",
+                "NSM 121232010001 · NPSN 20212345",
+              ],
+              alignment: "center",
+              line_style: "double",
+              paper_size: "F4",
+            },
             version: 1,
             active: true,
           },

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileText, Image as ImageIcon, Palette, Plus } from "lucide-react";
 import { Button, TabButton } from "../../components/ui/Button";
+import { LetterheadPreview } from "./LetterheadPreview";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -166,6 +167,7 @@ export function TemplatesPage({ institutionId }: TemplatesPageProps) {
           </div>
         </section>
       ) : tab === "letterhead" ? (
+        <div className="uc-cols">
         <section className="uc-panel">
           <div className="uc-panel-head">
             <h2>Daftar Versi Kop Surat</h2>
@@ -192,7 +194,7 @@ export function TemplatesPage({ institutionId }: TemplatesPageProps) {
                 {detail.letterheads.map((lh) => (
                   <tr key={lh.id}>
                     <td>{lh.name}</td>
-                    <td>{lh.mode}</td>
+                    <td>{lh.mode === "manual" ? "Isian teks" : "Gambar"}</td>
                     <td>v{lh.version}</td>
                     <td>
                       <StatusIndicator
@@ -206,6 +208,10 @@ export function TemplatesPage({ institutionId }: TemplatesPageProps) {
             </table>
           </div>
         </section>
+        <LetterheadPreview
+          letterhead={detail.letterheads.find((l) => l.active) ?? null}
+        />
+        </div>
       ) : tab === "templates" ? (
         <section className="uc-panel">
           <div className="uc-panel-head">
