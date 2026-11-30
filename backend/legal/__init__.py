@@ -28,9 +28,7 @@ class LegalTerms:
 
 @lru_cache(maxsize=1)
 def load_eula_text() -> str:
-    text = resources.files(__package__).joinpath(EULA_FILE).read_text(
-        encoding="utf-8"
-    )
+    text = resources.files(__package__).joinpath(EULA_FILE).read_text(encoding="utf-8")
     if not text.strip():
         raise RuntimeError("EULA text is empty")
     return text

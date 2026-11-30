@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import stat
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -43,19 +45,44 @@ def test_workspace_lock_blocks_second_instance(tmp_path: Path) -> None:
     lock2.release()
 
 
+def _make_readonly(path: Path) -> None:
+    if sys.platform == "win32":
+        # Directory read-only attribute is ignored on Windows; deny write via ACL.
+        user = os.environ["USERNAME"]
+        subprocess.run(
+            ["icacls", str(path), "/deny", f"{user}:(OI)(CI)(W,D,DC)"],
+            check=True,
+            capture_output=True,
+        )
+    else:
+        os.chmod(path, stat.S_IRUSR | stat.S_IXUSR)
+
+
+def _restore_writable(path: Path) -> None:
+    if sys.platform == "win32":
+        user = os.environ["USERNAME"]
+        subprocess.run(
+            ["icacls", str(path), "/remove:d", user],
+            check=True,
+            capture_output=True,
+        )
+    else:
+        os.chmod(path, stat.S_IRWXU)
+
+
 def test_readonly_workspace_rejected(tmp_path: Path) -> None:
-    if os.geteuid() == 0:
+    if sys.platform != "win32" and os.getuid() == 0:
         pytest.skip("Root ignores directory read-only permissions.")
     ro_root = tmp_path / "readonly_ws"
     ro_root.mkdir()
-    os.chmod(ro_root, stat.S_IRUSR | stat.S_IXUSR)
+    _make_readonly(ro_root)
     try:
         paths = resolve_workspace_paths(ro_root)
         with pytest.raises(StorageError) as exc_info:
             ensure_writable_workspace(paths)
         assert exc_info.value.code == "PERMISSION_DENIED"
     finally:
-        os.chmod(ro_root, stat.S_IRWXU)
+        _restore_writable(ro_root)
 
 
 def test_logging_redacts_pii_and_paths(tmp_path: Path) -> None:

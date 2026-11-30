@@ -141,7 +141,11 @@ def render_content_pdf(content: DocContent, paper_size: str = "A4") -> bytes:
             story.append(Spacer(1, 2 * mm))
         elif isinstance(block, KeyValues):
             data = [
-                [Paragraph(escape(k), st["body"]), ":", Paragraph(escape(v), st["body"])]
+                [
+                    Paragraph(escape(k), st["body"]),
+                    ":",
+                    Paragraph(escape(v), st["body"]),
+                ]
                 for k, v in block.items
             ]
             t = Table(data, colWidths=[width * 0.3, 4 * mm, width * 0.7 - 4 * mm])
@@ -189,7 +193,9 @@ def _pdf_letterhead(lh: Letterhead, width: float, st: dict[str, Any]) -> list[An
         ParagraphStyle("lh", parent=st["center"], fontSize=11, leading=15),
     )
     if _logo_ok(lh.logo_path):
-        logo = Image(str(lh.logo_path), width=18 * mm, height=18 * mm, kind="proportional")
+        logo = Image(
+            str(lh.logo_path), width=18 * mm, height=18 * mm, kind="proportional"
+        )
         row = [[logo, text, ""]]
         widths = [22 * mm, width - 44 * mm, 22 * mm]
     else:
@@ -221,7 +227,9 @@ def _pdf_table(block: TableBlock, width: float, st: dict[str, Any]) -> Table:
                     Paragraph(
                         escape(str(c)).replace("\n", "<br/>"),
                         ParagraphStyle(
-                            "cx", parent=st["cell"], alignment=_RL_ALIGN[_align_for(block, i)]
+                            "cx",
+                            parent=st["cell"],
+                            alignment=_RL_ALIGN[_align_for(block, i)],
                         ),
                     )
                     for i, c in enumerate(r)
@@ -356,7 +364,10 @@ def render_content_docx(content: DocContent, paper_size: str = "A4") -> bytes:
     tr = tp.add_run(content.title.upper())
     tr.bold = True
     tr.font.size = Pt(13)
-    for line in (f"Nomor: {content.number}" if content.number else "", content.subtitle):
+    for line in (
+        f"Nomor: {content.number}" if content.number else "",
+        content.subtitle,
+    ):
         if line:
             lp = doc.add_paragraph(line)
             lp.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -385,11 +396,11 @@ def render_content_docx(content: DocContent, paper_size: str = "A4") -> bytes:
                 for j, card in enumerate(block.cards[i : i + cols]):
                     cell = cells[j]
                     cell.text = ""
-                    for k, line in enumerate(card.lines):
-                        cp = cell.paragraphs[0] if k == 0 else cell.add_paragraph()
+                    for li, line in enumerate(card.lines):
+                        cp = cell.paragraphs[0] if li == 0 else cell.add_paragraph()
                         cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
                         run = cp.add_run(line)
-                        if k == 0:
+                        if li == 0:
                             run.bold = True
                             run.font.size = Pt(22 if block.large else 13)
                     if card.caption:
@@ -449,7 +460,13 @@ def _docx_signatures(doc: Any, block: Signatures) -> None:
             cell = cells[offset + j]
             cell.text = ""
             last = i + j == len(block.signers) - 1
-            lines = [block.place_date if (last and block.place_date) else "", s.role_label, "", "", s.name]
+            lines = [
+                block.place_date if (last and block.place_date) else "",
+                s.role_label,
+                "",
+                "",
+                s.name,
+            ]
             if s.nip:
                 lines.append(f"NIP {s.nip}")
             for k, line in enumerate(lines):
@@ -506,7 +523,15 @@ def render_content_xlsx(content: DocContent) -> bytes:
         for col_idx, h in enumerate(block.headers, start=1):
             letter = ws.cell(row=hdr_row, column=col_idx).column_letter
             longest = max(
-                [len(h), *(max((len(x) for x in str(r[col_idx - 1]).split("\n")), default=0) for r in block.rows)],
+                [
+                    len(h),
+                    *(
+                        max(
+                            (len(x) for x in str(r[col_idx - 1]).split("\n")), default=0
+                        )
+                        for r in block.rows
+                    ),
+                ],
                 default=10,
             )
             ws.column_dimensions[letter].width = min(max(longest + 3, 8), 48)
