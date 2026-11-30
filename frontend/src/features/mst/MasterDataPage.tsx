@@ -3,7 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Plus, Upload } from "lucide-react";
 import { DataTable } from "../../components/shared/DataTable";
 import { RowActions } from "../../components/shared/RowActions";
-import { Button, ExportActionGroup } from "../../components/ui/Button";
+import { Button, ExportActionGroup, TabButton } from "../../components/ui/Button";
 import { StatePanel, StatusIndicator, useToast } from "../../components/ui/Feedback";
 import {
   IdentifierField,
@@ -412,19 +412,23 @@ export function MasterDataPage({
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
-      <div className="uc-actions" role="tablist" aria-label="Kategori master data">
-        {!routeTab && tabs.map((item) => (
-          <Button
-            key={item.id}
-            role="tab"
-            aria-selected={tab === item.id}
-            variant={tab === item.id ? "primary" : "neutral"}
-            size="sm"
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </Button>
-        ))}
+      <div className="uc-toolbar-row">
+        {routeTab ? (
+          <span />
+        ) : (
+          <div className="uc-tabs" role="tablist" aria-label="Kategori master data">
+            {tabs.map((item) => (
+              <TabButton
+                key={item.id}
+                selected={tab === item.id}
+                onClick={() => setTab(item.id)}
+              >
+                {item.label}
+              </TabButton>
+            ))}
+          </div>
+        )}
+        <div className="uc-actions">
 
         {importableTab && (
           <Button
@@ -496,6 +500,7 @@ export function MasterDataPage({
             Tambah Ruang
           </Button>
         )}
+        </div>
       </div>
 
       {tab === "subjects" && subjectWarnings.length > 0 && (

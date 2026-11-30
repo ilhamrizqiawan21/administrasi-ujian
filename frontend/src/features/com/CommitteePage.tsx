@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2, UserPlus } from "lucide-react";
-import { Button } from "../../components/ui/Button";
+import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -260,31 +260,31 @@ export function CommitteePage({
 
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-        <Button
-          variant={tab === "roles" ? "primary" : "secondary"}
+      <div className="uc-tabs" role="tablist" aria-label="Bagian kepanitiaan">
+        <TabButton
+          selected={tab === "roles"}
           onClick={() => setTab("roles")}
         >
           Struktur &amp; Anggota
-        </Button>
-        <Button
-          variant={tab === "program" ? "primary" : "secondary"}
+        </TabButton>
+        <TabButton
+          selected={tab === "program"}
           onClick={() => setTab("program")}
         >
           Program Kerja
-        </Button>
-        <Button
-          variant={tab === "meetings" ? "primary" : "secondary"}
+        </TabButton>
+        <TabButton
+          selected={tab === "meetings"}
           onClick={() => setTab("meetings")}
         >
           Rapat &amp; Notulen ({detail?.meetings.length ?? 0})
-        </Button>
-        <Button
-          variant={tab === "signatories" ? "primary" : "secondary"}
+        </TabButton>
+        <TabButton
+          selected={tab === "signatories"}
           onClick={() => setTab("signatories")}
         >
           Penanda Tangan ({detail?.signatories.length ?? 0})
-        </Button>
+        </TabButton>
       </div>
 
       {!detail ? (
@@ -300,7 +300,7 @@ export function CommitteePage({
           {tab === "roles" && (
             <div style={{ display: "grid", gap: "var(--space-4)" }}>
               <section className="uc-panel">
-                <div className="uc-panel-header">
+                <div className="uc-panel-head">
                   <h2>Bagan Struktur Panitia</h2>
                   <div style={{ display: "flex", gap: 8 }}>
                     <Button
@@ -334,7 +334,7 @@ export function CommitteePage({
               </section>
 
               <section className="uc-panel">
-                <div className="uc-panel-header">
+                <div className="uc-panel-head">
                   <h2>Daftar Penugasan Anggota</h2>
                 </div>
                 <div className="uc-panel-body" style={{ overflowX: "auto" }}>
@@ -377,7 +377,7 @@ export function CommitteePage({
 
           {tab === "program" && (
             <section className="uc-panel">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <h2>Program Kerja Panitia</h2>
                 <Button
                   variant="primary"
@@ -414,7 +414,7 @@ export function CommitteePage({
 
           {tab === "meetings" && (
             <section className="uc-panel">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <h2>Rapat &amp; Notulen</h2>
                 <Button
                   variant="primary"
@@ -454,7 +454,7 @@ export function CommitteePage({
 
           {tab === "signatories" && (
             <section className="uc-panel">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <h2>Penanda Tangan Dokumen</h2>
                   <StatusIndicator

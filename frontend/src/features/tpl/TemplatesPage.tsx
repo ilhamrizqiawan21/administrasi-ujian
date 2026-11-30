@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileText, Image as ImageIcon, Palette, Plus } from "lucide-react";
-import { Button } from "../../components/ui/Button";
+import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -133,28 +133,28 @@ export function TemplatesPage({ institutionId }: TemplatesPageProps) {
 
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <Button
-          variant={tab === "letterhead" ? "primary" : "secondary"}
+      <div className="uc-tabs" role="tablist" aria-label="Bagian template">
+        <TabButton
+          selected={tab === "letterhead"}
           onClick={() => setTab("letterhead")}
         >
           <ImageIcon size={16} aria-hidden="true" />
           Kop Surat ({detail?.letterheads.length ?? 0})
-        </Button>
-        <Button
-          variant={tab === "templates" ? "primary" : "secondary"}
+        </TabButton>
+        <TabButton
+          selected={tab === "templates"}
           onClick={() => setTab("templates")}
         >
           <FileText size={16} aria-hidden="true" />
           Katalog Template ({detail?.templates.length ?? 0})
-        </Button>
-        <Button
-          variant={tab === "brand" ? "primary" : "secondary"}
+        </TabButton>
+        <TabButton
+          selected={tab === "brand"}
           onClick={() => setTab("brand")}
         >
           <Palette size={16} aria-hidden="true" />
           Branding &amp; Kontras
-        </Button>
+        </TabButton>
       </div>
 
       {!detail ? (
@@ -167,7 +167,7 @@ export function TemplatesPage({ institutionId }: TemplatesPageProps) {
         </section>
       ) : tab === "letterhead" ? (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <h2>Daftar Versi Kop Surat</h2>
             <Button
               variant="primary"
@@ -208,7 +208,7 @@ export function TemplatesPage({ institutionId }: TemplatesPageProps) {
         </section>
       ) : tab === "templates" ? (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <div>
               <h2>Katalog Template Dokumen</h2>
               <p className="uc-sub">
@@ -251,7 +251,7 @@ export function TemplatesPage({ institutionId }: TemplatesPageProps) {
         </section>
       ) : (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <h2>Editor Branding &amp; Kontras (WCAG &ge; 4.5:1)</h2>
             <Button variant="primary" size="sm" onClick={() => void handleSaveTheme()}>
               Simpan Tema

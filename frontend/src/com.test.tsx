@@ -36,13 +36,13 @@ describe("COM-01..COM-06 Committee & Meetings UI", () => {
     });
     expect(screen.getAllByText("Ketua Panitia").length).toBeGreaterThanOrEqual(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Program Kerja" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Program Kerja" }));
     expect(screen.getByText("Program Kerja Panitia")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Rapat & Notulen/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Rapat & Notulen/i }));
     expect(screen.getByLabelText("Daftar Rapat Panitia")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Penanda Tangan/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Penanda Tangan/i }));
     expect(screen.getByLabelText("Daftar Penanda Tangan")).toBeInTheDocument();
   });
 });

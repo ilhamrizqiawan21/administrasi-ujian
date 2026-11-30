@@ -8,7 +8,7 @@ import {
   Plus,
   Users,
 } from "lucide-react";
-import { Button } from "../../components/ui/Button";
+import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -246,35 +246,35 @@ export function ExecutionPage({
             justifyContent: "space-between",
           }}
         >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <Button
-              variant={tab === "monitor" ? "primary" : "secondary"}
+          <div className="uc-tabs" role="tablist" aria-label="Bagian pelaksanaan">
+            <TabButton
+              selected={tab === "monitor"}
               onClick={() => setTab("monitor")}
             >
               <Play size={16} aria-hidden="true" />
               Monitor &amp; Berita Acara
-            </Button>
-            <Button
-              variant={tab === "students" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={tab === "students"}
               onClick={() => setTab("students")}
             >
               <Users size={16} aria-hidden="true" />
               Presensi Peserta
-            </Button>
-            <Button
-              variant={tab === "staff" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={tab === "staff"}
               onClick={() => setTab("staff")}
             >
               <ClipboardCheck size={16} aria-hidden="true" />
               Presensi Pengawas &amp; Panitia
-            </Button>
-            <Button
-              variant={tab === "incidents" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={tab === "incidents"}
               onClick={() => setTab("incidents")}
             >
               <AlertTriangle size={16} aria-hidden="true" />
               Insiden &amp; Susulan ({detail?.incidents.length ?? 0})
-            </Button>
+            </TabButton>
           </div>
           <Button variant="secondary" onClick={() => void handleClosingComplete()}>
             <CheckCircle2 size={16} aria-hidden="true" />
@@ -295,7 +295,7 @@ export function ExecutionPage({
         </section>
       ) : tab === "monitor" ? (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <h2>Monitor Sesi Ruang</h2>
             <select
               className="uc-input"
@@ -386,7 +386,7 @@ export function ExecutionPage({
         </section>
       ) : tab === "students" ? (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <select
               className="uc-input"
               aria-label="Pilih Ruang Sesi"
@@ -457,7 +457,7 @@ export function ExecutionPage({
         </section>
       ) : tab === "staff" ? (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <h2>Presensi Pengawas &amp; Panitia</h2>
           </div>
           <div className="uc-panel-body" style={{ overflowX: "auto" }}>
@@ -485,7 +485,7 @@ export function ExecutionPage({
         </section>
       ) : (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <input
                 type="checkbox"

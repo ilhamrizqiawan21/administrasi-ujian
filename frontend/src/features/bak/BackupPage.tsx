@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../components/shared/DataTable";
-import { Button, IconButton } from "../../components/ui/Button";
+import { Button, IconButton, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -266,28 +266,25 @@ export function BackupPage({ institutionId, onRestored }: BackupPageProps) {
   return (
     <div className="page-stack">
       <div className="card-surface toolbar-row">
-        <div className="tab-group">
-          <Button
-            variant={tab === "backups" ? "primary" : "secondary"}
-            size="sm"
+        <div className="uc-tabs" role="tablist" aria-label="Bagian backup">
+          <TabButton
+            selected={tab === "backups"}
             onClick={() => setTab("backups")}
           >
             1. Backup &amp; Restore Wizard
-          </Button>
-          <Button
-            variant={tab === "schedule" ? "primary" : "secondary"}
-            size="sm"
+          </TabButton>
+          <TabButton
+            selected={tab === "schedule"}
             onClick={() => setTab("schedule")}
           >
             2. Jadwal &amp; Retensi
-          </Button>
-          <Button
-            variant={tab === "recovery" ? "primary" : "secondary"}
-            size="sm"
+          </TabButton>
+          <TabButton
+            selected={tab === "recovery"}
             onClick={() => setTab("recovery")}
           >
             3. Diagnostik &amp; Pemulihan
-          </Button>
+          </TabButton>
         </div>
         {loading && <StatusIndicator tone="neutral" label="Memuat data..." />}
       </div>

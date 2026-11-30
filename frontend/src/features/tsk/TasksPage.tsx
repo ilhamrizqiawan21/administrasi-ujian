@@ -211,21 +211,25 @@ export function TasksPage({ institutionId, activeExam }: TasksPageProps) {
             justifyContent: "space-between",
           }}
         >
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <Button
-              variant={view === "table" ? "primary" : "secondary"}
+          <div className="uc-seg" role="group" aria-label="Tampilan tugas">
+            <button
+              type="button"
+              aria-pressed={view === "table"}
               onClick={() => setView("table")}
             >
               <ListTodo size={16} aria-hidden="true" />
               Daftar Tugas
-            </Button>
-            <Button
-              variant={view === "timeline" ? "primary" : "secondary"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "timeline"}
               onClick={() => setView("timeline")}
             >
               <CalendarDays size={16} aria-hidden="true" />
               Timeline
-            </Button>
+            </button>
+          </div>
+          <div className="uc-actions">
             {detail && (
               <StatusIndicator
                 tone={detail.overdue_count > 0 ? "warning" : "success"}
@@ -379,7 +383,7 @@ export function TasksPage({ institutionId, activeExam }: TasksPageProps) {
         <div style={{ display: "grid", gap: "var(--space-3)" }}>
           {timelineGroups.map(([dt, items]) => (
             <section key={dt} className="uc-panel">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <h2>{dt}</h2>
               </div>
               <div className="uc-panel-body" style={{ display: "grid", gap: 6 }}>

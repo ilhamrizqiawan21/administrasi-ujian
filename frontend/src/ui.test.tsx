@@ -1,29 +1,35 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { Button, IconButton } from "./components/ui/Button";
+import { useState } from "react";
+import { Button, IconButton, TabButton } from "./components/ui/Button";
 import { CurrencyField, IdentifierField } from "./components/ui/FormFields";
 import { ConfirmDialog, CRUDModal } from "./components/ui/Modal";
 import { ProgressBar } from "./components/ui/Feedback";
 import { DataTable } from "./components/shared/DataTable";
 import { JobProgress } from "./components/shared/JobProgress";
-import { contrastRatio, OCEAN_LEDGER_PALETTE } from "./lib/contrast";
+import { contrastRatio, MOCHA_SOFT_PALETTE } from "./lib/contrast";
 import { ThemeProvider, ThemeSwitcher } from "./lib/theme";
 
 describe("UI-01..UI-12 Design System & Shared Components", () => {
-  it("passes WCAG 2.2 contrast ratios for Ocean Ledger light and dark tokens", () => {
-    const { light, dark } = OCEAN_LEDGER_PALETTE;
-    expect(contrastRatio(light.text, light.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(light.muted, light.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(light.primaryOn, light.primary)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(light.navText, light.nav)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(light.destructive, light.surface)).toBeGreaterThanOrEqual(4.5);
-
-    expect(contrastRatio(dark.text, dark.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(dark.muted, dark.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(dark.primaryOn, dark.primary)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(dark.navText, dark.nav)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(dark.destructive, dark.surface)).toBeGreaterThanOrEqual(4.5);
+  it("passes WCAG 2.2 text contrast for Mocha Soft light and dark tokens", () => {
+    for (const p of [MOCHA_SOFT_PALETTE.light, MOCHA_SOFT_PALETTE.dark]) {
+      const pairs: [string, string][] = [
+        [p.foreground, p.background],
+        [p.foreground, p.card],
+        [p.muted, p.background],
+        [p.muted, p.card],
+        [p.primaryOn, p.primary],
+        [p.accentOn, p.accent],
+        [p.sidebarText, p.rail],
+        [p.sidebarText, p.pane],
+        [p.sidebarMuted, p.pane],
+        [p.sidebarText, p.sidebarActive],
+      ];
+      for (const [fg, bg] of pairs) {
+        expect(contrastRatio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it("disables Button during loading to prevent double-submit", () => {
@@ -151,5 +157,33 @@ describe("UI-01..UI-12 Design System & Shared Components", () => {
     fireEvent.click(switcher);
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(window.localStorage.getItem("ujian-cerdas:theme")).toBe("dark");
+  });
+
+  it("TabButton supports roving focus with arrow keys", () => {
+    function Tabs() {
+      const [tab, setTab] = useState("a");
+      return (
+        <div role="tablist" aria-label="Uji">
+          {["a", "b", "c"].map((k) => (
+            <TabButton key={k} selected={tab === k} onClick={() => setTab(k)}>
+              {k.toUpperCase()}
+            </TabButton>
+          ))}
+        </div>
+      );
+    }
+    render(<Tabs />);
+    const a = screen.getByRole("tab", { name: "A" });
+    expect(a).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("tab", { name: "B" })).toHaveAttribute("tabindex", "-1");
+    a.focus();
+    fireEvent.keyDown(a, { key: "ArrowRight" });
+    const b = screen.getByRole("tab", { name: "B" });
+    expect(b).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(b);
+    fireEvent.keyDown(b, { key: "End" });
+    expect(screen.getByRole("tab", { name: "C" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(screen.getByRole("tab", { name: "C" }), { key: "ArrowRight" });
+    expect(screen.getByRole("tab", { name: "A" })).toHaveAttribute("aria-selected", "true");
   });
 });

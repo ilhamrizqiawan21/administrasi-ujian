@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../components/shared/DataTable";
-import { Button, IconButton } from "../../components/ui/Button";
+import { Button, IconButton, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -359,21 +359,19 @@ export function ArchivePage({ institutionId, onEventsChanged }: ArchivePageProps
   return (
     <div className="page-stack">
       <div className="card-surface toolbar-row">
-        <div className="tab-group">
-          <Button
-            variant={tab === "browser" ? "primary" : "secondary"}
-            size="sm"
+        <div className="uc-tabs" role="tablist" aria-label="Bagian arsip">
+          <TabButton
+            selected={tab === "browser"}
             onClick={() => setTab("browser")}
           >
             1. Browser Arsip &amp; Paket
-          </Button>
-          <Button
-            variant={tab === "retention" ? "primary" : "secondary"}
-            size="sm"
+          </TabButton>
+          <TabButton
+            selected={tab === "retention"}
             onClick={() => setTab("retention")}
           >
             2. Retensi &amp; Pembersihan
-          </Button>
+          </TabButton>
         </div>
         {loading && <StatusIndicator tone="neutral" label="Memuat data..." />}
       </div>

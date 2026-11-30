@@ -36,10 +36,10 @@ describe("FIN-01..FIN-08 Finance & Honorarium UI", () => {
     });
     expect(screen.getByText("Honorarium")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Buku Kas & Realisasi/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Buku Kas & Realisasi/i }));
     expect(screen.getByLabelText("Buku Kas")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Honorarium & Kuitansi/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Honorarium & Kuitansi/i }));
     expect(screen.getByLabelText("Daftar Honorarium")).toBeInTheDocument();
   });
 });

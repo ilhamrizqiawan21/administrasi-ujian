@@ -49,11 +49,11 @@ describe("SCH-01..SCH-08 Invigilation Scheduling UI", () => {
     });
     expect(screen.getAllByText("Guru Satu").length).toBeGreaterThanOrEqual(1);
 
-    fireEvent.click(screen.getByRole("button", { name: /Beban Kerja & Aturan/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Beban Kerja & Aturan/i }));
     expect(screen.getByLabelText("Beban Kerja Pengawas")).toBeInTheDocument();
     expect(screen.getByText(/G01 · Guru Satu/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Cadangan/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Cadangan/i }));
     expect(screen.getByLabelText("Daftar Pengawas Cadangan")).toBeInTheDocument();
   });
 });

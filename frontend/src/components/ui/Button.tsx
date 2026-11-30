@@ -158,3 +158,49 @@ export function ExportActionGroup({
     </div>
   );
 }
+
+export interface TabButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "role"> {
+  selected: boolean;
+  children: ReactNode;
+}
+
+/** Underline tab (mockup `.tabs`); place inside an element with className "uc-tabs" role="tablist". */
+export function TabButton({
+  selected,
+  className = "",
+  children,
+  onKeyDown,
+  ...rest
+}: TabButtonProps) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      tabIndex={selected ? 0 : -1}
+      className={`uc-tab ${className}`.trim()}
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+        if (e.defaultPrevented || !keys.includes(e.key)) return;
+        const list = e.currentTarget.closest('[role="tablist"]');
+        if (!list) return;
+        const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const i = tabs.indexOf(e.currentTarget);
+        const next =
+          e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? tabs.length - 1
+              : (i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+        e.preventDefault();
+        tabs[next].focus();
+        tabs[next].click();
+      }}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}

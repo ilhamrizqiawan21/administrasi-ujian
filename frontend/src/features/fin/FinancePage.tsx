@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Banknote, BookOpen, Calculator, Plus, Sparkles } from "lucide-react";
-import { Button } from "../../components/ui/Button";
+import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -176,28 +176,28 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
             justifyContent: "space-between",
           }}
         >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <Button
-              variant={tab === "rab" ? "primary" : "secondary"}
+          <div className="uc-tabs" role="tablist" aria-label="Bagian keuangan">
+            <TabButton
+              selected={tab === "rab"}
               onClick={() => setTab("rab")}
             >
               <Calculator size={16} aria-hidden="true" />
               RAB &amp; Kategori
-            </Button>
-            <Button
-              variant={tab === "cashbook" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={tab === "cashbook"}
               onClick={() => setTab("cashbook")}
             >
               <BookOpen size={16} aria-hidden="true" />
               Buku Kas &amp; Realisasi
-            </Button>
-            <Button
-              variant={tab === "honor" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={tab === "honor"}
               onClick={() => setTab("honor")}
             >
               <Banknote size={16} aria-hidden="true" />
               Honorarium &amp; Kuitansi
-            </Button>
+            </TabButton>
           </div>
 
           {detail && (
@@ -220,7 +220,7 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
       ) : tab === "rab" ? (
         <div style={{ display: "grid", gap: "var(--space-4)" }}>
           <section className="uc-panel">
-            <div className="uc-panel-header">
+            <div className="uc-panel-head">
               <h2>Kategori Anggaran &amp; Varians</h2>
               <div style={{ display: "flex", gap: 8 }}>
                 <Button
@@ -267,7 +267,7 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
         </div>
       ) : tab === "cashbook" ? (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <h2>Buku Kas Umum (Saldo Berjalan)</h2>
             <Button
               variant="primary"
@@ -324,7 +324,7 @@ export function FinancePage({ institutionId, activeExam }: FinancePageProps) {
         </section>
       ) : (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <h2>Daftar Honorarium &amp; Terbilang</h2>
             <Button
               variant="primary"

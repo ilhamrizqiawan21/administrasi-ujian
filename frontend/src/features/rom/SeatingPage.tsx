@@ -556,7 +556,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
           {/* Left Column: UIX-27 RoomList + Policy & Diagnostics */}
           <div style={{ display: "grid", gap: "var(--space-4)" }}>
             <section className="uc-panel" aria-label="Daftar Ruang Ujian">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <h2>Daftar Ruang</h2>
                 <Button
                   variant="secondary"
@@ -604,7 +604,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
             </section>
 
             <section className="uc-panel" aria-label="Kebijakan Alokasi">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <h2>Kebijakan Alokasi</h2>
               </div>
               <div className="uc-panel-body" style={{ display: "grid", gap: 10 }}>
@@ -691,7 +691,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
             </section>
 
             <section className="uc-panel" aria-label="Diagnostik Alokasi">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <h2>Diagnostik</h2>
               </div>
               <div className="uc-panel-body" style={{ display: "grid", gap: 6 }}>
@@ -749,7 +749,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
           {/* Right Column: UIX-28 Konva SeatCanvas + Accessible Table */}
           <div style={{ display: "grid", gap: "var(--space-4)" }}>
             <section className="uc-panel">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <div>
                   <h2>
                     Denah {activeRoom?.code ?? ""} · {activeRoom?.name ?? ""}
@@ -927,7 +927,7 @@ export function SeatingPage({ institutionId, activeExam }: SeatingPageProps) {
 
             {/* ROM-06 Accessible keyboard/table alternate */}
             <section className="uc-panel">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <h2>Daftar Kursi (Akses Keyboard)</h2>
               </div>
               <div className="uc-panel-body" style={{ overflowX: "auto" }}>

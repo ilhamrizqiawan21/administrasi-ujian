@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, FileDown, FileText, Paperclip, Plus, Save } from "lucide-react";
-import { Button } from "../../components/ui/Button";
+import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -308,7 +308,7 @@ export function LpjPage({ institutionId, activeExam }: LpjPageProps) {
         )}
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-[var(--color-border)] pb-2">
+      <div className="uc-tabs" role="tablist" aria-label="Bagian LPJ">
         {(
           [
             ["sections", "1. Bagian & Narasi"],
@@ -316,14 +316,9 @@ export function LpjPage({ institutionId, activeExam }: LpjPageProps) {
             ["attachments", "3. Daftar Lampiran"],
           ] as const
         ).map(([k, label]) => (
-          <Button
-            key={k}
-            size="sm"
-            variant={tab === k ? "primary" : "secondary"}
-            onClick={() => setTab(k)}
-          >
+          <TabButton key={k} selected={tab === k} onClick={() => setTab(k)}>
             {label}
-          </Button>
+          </TabButton>
         ))}
       </div>
 

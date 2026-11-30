@@ -8,7 +8,7 @@ import {
   UserCheck,
   UserX,
 } from "lucide-react";
-import { Button } from "../../components/ui/Button";
+import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -460,26 +460,26 @@ export function InvigilationPage({
       ) : (
         <>
           {/* Sub-navigation tabs */}
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
-            <Button
-              variant={activeTab === "grid" ? "primary" : "secondary"}
+          <div className="uc-tabs" role="tablist" aria-label="Bagian jadwal pengawas">
+            <TabButton
+              selected={activeTab === "grid"}
               onClick={() => setActiveTab("grid")}
             >
               Jadwal Pengawas ({detail.validation.summary.assigned_slots}/
               {detail.validation.summary.total_slots})
-            </Button>
-            <Button
-              variant={activeTab === "workload" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={activeTab === "workload"}
               onClick={() => setActiveTab("workload")}
             >
               Beban Kerja &amp; Aturan
-            </Button>
-            <Button
-              variant={activeTab === "reserves" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={activeTab === "reserves"}
               onClick={() => setActiveTab("reserves")}
             >
               Cadangan ({detail.reserves.length})
-            </Button>
+            </TabButton>
           </div>
 
           {solveReason && (
@@ -502,7 +502,7 @@ export function InvigilationPage({
 
           {activeTab === "grid" && (
             <section className="uc-panel">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <h2>Grid Penugasan Pengawas</h2>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   <select
@@ -615,7 +615,7 @@ export function InvigilationPage({
               }}
             >
               <section className="uc-panel">
-                <div className="uc-panel-header">
+                <div className="uc-panel-head">
                   <h2>Aturan Penjadwalan</h2>
                 </div>
                 <div className="uc-panel-body" style={{ display: "grid", gap: 10 }}>
@@ -684,7 +684,7 @@ export function InvigilationPage({
               </section>
 
               <section className="uc-panel">
-                <div className="uc-panel-header">
+                <div className="uc-panel-head">
                   <h2>Rekap Beban Kerja Pengawas</h2>
                 </div>
                 <div className="uc-panel-body" style={{ overflowX: "auto" }}>
@@ -747,7 +747,7 @@ export function InvigilationPage({
 
           {activeTab === "reserves" && (
             <section className="uc-panel">
-              <div className="uc-panel-header">
+              <div className="uc-panel-head">
                 <div>
                   <h2>Pengawas Cadangan (Stand-by)</h2>
                   <p className="uc-sub">

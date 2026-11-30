@@ -36,11 +36,11 @@ describe("OPS-01..OPS-08 Exam Execution UI", () => {
     });
     expect(screen.getByText("R01 · Ruang 01")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Presensi Peserta/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Presensi Peserta/i }));
     expect(screen.getByLabelText("Presensi Peserta")).toBeInTheDocument();
     expect(screen.getByText("Siswa 1")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Insiden & Susulan/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Insiden & Susulan/i }));
     expect(screen.getByLabelText("Log Insiden")).toBeInTheDocument();
   });
 });

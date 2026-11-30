@@ -568,3 +568,38 @@ html[data-theme="dark"] .uc-thumb {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Underline tabs */
+.uc-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.uc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted-foreground);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.uc-tab:hover {
+  color: var(--foreground);
+}
+.uc-tab[aria-selected="true"] {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+.uc-tab:focus-visible {
+  outline-offset: -2px;
+}

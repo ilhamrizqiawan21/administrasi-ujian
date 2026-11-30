@@ -36,10 +36,10 @@ describe("EXP-01..EXP-06 Expedition UI", () => {
     });
     expect(screen.getByText("Matematika")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Jumlah Cetak/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Jumlah Cetak/i }));
     expect(screen.getByLabelText("Daftar Jumlah Cetak")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Serah Terima/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Serah Terima/i }));
     expect(screen.getByLabelText("Daftar Serah Terima")).toBeInTheDocument();
   });
 });

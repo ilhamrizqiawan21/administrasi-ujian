@@ -20,11 +20,11 @@ describe("TPL-01..TPL-06 Template & Branding UI", () => {
     });
     expect(screen.getByText("Kop Resmi")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Katalog Template/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Katalog Template/i }));
     expect(screen.getByLabelText("Katalog Template")).toBeInTheDocument();
     expect(screen.getByText(/F4 eksplisit: 215 x 330 mm/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Branding & Kontras/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Branding & Kontras/i }));
     expect(screen.getByText(/WCAG/i)).toBeInTheDocument();
   });
 });

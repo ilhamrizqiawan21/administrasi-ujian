@@ -1,4 +1,4 @@
-/** Programmatic WCAG 2.2 contrast ratio utilities for Ocean Ledger tokens. */
+/** Programmatic WCAG 2.2 contrast ratio utilities for theme tokens. */
 
 function srgbChannel(hexByte: number): number {
   const c = hexByte / 255;
@@ -24,33 +24,36 @@ export function contrastRatio(fgHex: string, bgHex: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-export const OCEAN_LEDGER_PALETTE = {
+/** Mocha Soft hex equivalents (design/DESIGN_SYSTEM.md); tokens.css holds OKLCH. */
+export const MOCHA_SOFT_PALETTE = {
   light: {
-    canvas: "#E7EFF3",
-    surface: "#F1F6F7",
-    surfaceRaised: "#F7FAFA",
-    nav: "#183544",
-    navText: "#E6F1F4",
-    primary: "#22677B",
-    primaryOn: "#FFFFFF",
-    text: "#193440",
-    muted: "#4D6570",
-    success: "#236B54",
-    warning: "#805311",
-    destructive: "#A33D43",
+    background: "#f8f6f5",
+    card: "#ffffff",
+    foreground: "#291f18",
+    muted: "#6d6059",
+    primary: "#82583b",
+    primaryOn: "#fdfbfa",
+    accent: "#69bac3",
+    accentOn: "#02242b",
+    rail: "#5e4433",
+    pane: "#725745",
+    sidebarText: "#fdfbfa",
+    sidebarMuted: "#e3d9d1",
+    sidebarActive: "#8b6e57",
   },
   dark: {
-    canvas: "#14232F",
-    surface: "#1C2D3A",
-    surfaceRaised: "#253947",
-    nav: "#10232D",
-    navText: "#E6F1F4",
-    primary: "#7EC9D5",
-    primaryOn: "#10232D",
-    text: "#E6F1F4",
-    muted: "#A5BDC6",
-    success: "#8ED2AB",
-    warning: "#E7BF78",
-    destructive: "#F4A5A9",
+    background: "#18120f",
+    card: "#221b17",
+    foreground: "#f2eeea",
+    muted: "#b2a9a2",
+    primary: "#d3a784",
+    primaryOn: "#1d140d",
+    accent: "#77c6d4",
+    accentOn: "#04191e",
+    rail: "#1d140d",
+    pane: "#2b1f16",
+    sidebarText: "#f2eeea",
+    sidebarMuted: "#bcb2ab",
+    sidebarActive: "#433123",
   },
 } as const;

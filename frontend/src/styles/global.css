@@ -342,6 +342,11 @@ textarea {
   border-color: var(--destructive);
 }
 
+.uc-label {
+  font-weight: 500;
+  color: var(--foreground);
+}
+
 .uc-field-hint {
   font-size: 12px;
   line-height: 16px;

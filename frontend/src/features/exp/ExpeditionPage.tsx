@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeftRight, FileUp, Package, Plus, Printer, Sparkles } from "lucide-react";
-import { Button } from "../../components/ui/Button";
+import { Button, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
@@ -259,28 +259,28 @@ export function ExpeditionPage({
             justifyContent: "space-between",
           }}
         >
-          <div style={{ display: "flex", gap: 8 }}>
-            <Button
-              variant={tab === "matrix" ? "primary" : "secondary"}
+          <div className="uc-tabs" role="tablist" aria-label="Bagian ekspedisi">
+            <TabButton
+              selected={tab === "matrix"}
               onClick={() => setTab("matrix")}
             >
               <Package size={16} aria-hidden="true" />
               Matriks Berkas ({detail?.counts.total ?? 0})
-            </Button>
-            <Button
-              variant={tab === "print" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={tab === "print"}
               onClick={() => setTab("print")}
             >
               <Printer size={16} aria-hidden="true" />
               Jumlah Cetak
-            </Button>
-            <Button
-              variant={tab === "handover" ? "primary" : "secondary"}
+            </TabButton>
+            <TabButton
+              selected={tab === "handover"}
               onClick={() => setTab("handover")}
             >
               <ArrowLeftRight size={16} aria-hidden="true" />
               Serah Terima ({detail?.handovers.length ?? 0})
-            </Button>
+            </TabButton>
           </div>
           {detail && (
             <div style={{ display: "flex", gap: 8 }}>
@@ -307,7 +307,7 @@ export function ExpeditionPage({
         </section>
       ) : tab === "matrix" ? (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
               <select
                 className="uc-input"
@@ -405,7 +405,7 @@ export function ExpeditionPage({
         </section>
       ) : tab === "print" ? (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
               <select
                 className="uc-input"
@@ -476,7 +476,7 @@ export function ExpeditionPage({
         </section>
       ) : (
         <section className="uc-panel">
-          <div className="uc-panel-header">
+          <div className="uc-panel-head">
             <h2>Catatan Serah Terima Bahan</h2>
             <Button variant="primary" size="sm" onClick={() => setShowHoModal(true)}>
               <Plus size={14} aria-hidden="true" />
