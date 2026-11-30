@@ -1,87 +1,121 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { Menu, ShieldCheck } from "lucide-react";
+  CalendarClock,
+  ClipboardCheck,
+  Files,
+  FileChartColumn,
+  LayoutGrid,
+  Menu,
+  Activity,
+  Settings,
+  Check,
+} from "lucide-react";
 import { ThemeSwitcher } from "../../lib/theme";
-import { Button } from "../ui/Button";
-import { Breadcrumb, type BreadcrumbItem } from "./Breadcrumb";
-
-export interface NavItem {
-  id: string;
-  label: string;
-  route: string;
-  icon: ReactNode;
-}
-
-export interface NavGroup {
-  label: string;
-  items: NavItem[];
-}
+import {
+  STAGES,
+  firstPageOf,
+  resolvePage,
+  type StageDef,
+  type StageId,
+} from "../../lib/navigation";
+import { Breadcrumb } from "./Breadcrumb";
 
 export interface EventOption {
   id: string;
   label: string;
 }
 
+export interface StageStatus {
+  /** Count of pending items needing action (drives the warning pip). */
+  warn: number;
+  /** Optional readiness checks: true = done, false = open. */
+  checks?: boolean[];
+}
+
 export interface AppShellProps {
-  navGroups: NavGroup[];
   currentRoute: string;
   onNavigate: (route: string) => void;
-  breadcrumbs: BreadcrumbItem[];
   events: EventOption[];
   activeEventId: string;
   onChangeEvent: (eventId: string) => void;
+  institutionName: string;
+  appVersion: string;
+  stageStatus?: Partial<Record<StageId, StageStatus>>;
+  /** Live meta shown right of a pane item, keyed by route. */
+  pageMeta?: Record<string, string | number>;
+  /** Routes whose pane item shows a warning pill instead of meta. */
+  pageWarn?: Record<string, number>;
+  strip?: ReactNode;
+  pageDescription?: ReactNode;
+  pageActions?: ReactNode;
   hasUnsavedChanges?: boolean;
   children: ReactNode;
 }
 
-const SIDEBAR_STORAGE_KEY = "ujian-cerdas:sidebar-collapsed";
+const PANE_STORAGE_KEY = "ujian-cerdas:pane-hidden";
+
+const STAGE_ICONS: Record<StageId, ReactNode> = {
+  ringkasan: <LayoutGrid size={20} strokeWidth={1.75} aria-hidden="true" />,
+  persiapan: <ClipboardCheck size={20} strokeWidth={1.75} aria-hidden="true" />,
+  jadwal: <CalendarClock size={20} strokeWidth={1.75} aria-hidden="true" />,
+  harih: <Activity size={20} strokeWidth={1.75} aria-hidden="true" />,
+  dokumen: <Files size={20} strokeWidth={1.75} aria-hidden="true" />,
+  laporan: <FileChartColumn size={20} strokeWidth={1.75} aria-hidden="true" />,
+  sistem: <Settings size={20} strokeWidth={1.75} aria-hidden="true" />,
+};
+
+function readPaneHidden(): boolean {
+  if (typeof window !== "undefined" && window.innerWidth <= 1024) return true;
+  try {
+    return window.localStorage.getItem(PANE_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function AppShell({
-  navGroups,
   currentRoute,
   onNavigate,
-  breadcrumbs,
   events,
   activeEventId,
   onChangeEvent,
+  institutionName,
+  appVersion,
+  stageStatus = {},
+  pageMeta = {},
+  pageWarn = {},
+  strip,
+  pageDescription,
+  pageActions,
   hasUnsavedChanges = false,
   children,
 }: AppShellProps) {
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const [drawerExpanded, setDrawerExpanded] = useState(false);
+  const [paneHidden, setPaneHidden] = useState<boolean>(readPaneHidden);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const { stage, page, section } = resolvePage(currentRoute);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && drawerExpanded) {
+      if (e.key === "Escape" && drawerOpen) {
         e.preventDefault();
-        setDrawerExpanded(false);
+        setDrawerOpen(false);
         hamburgerRef.current?.focus();
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [drawerExpanded]);
+  }, [drawerOpen]);
 
-  function toggleSidebar() {
-    if (window.innerWidth <= 1024) {
-      setDrawerExpanded((prev) => !prev);
+  function toggleNav() {
+    if (window.innerWidth <= 800) {
+      setDrawerOpen((v) => !v);
       return;
     }
-    setCollapsed((prev) => {
+    setPaneHidden((prev) => {
       const next = !prev;
       try {
-        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+        window.localStorage.setItem(PANE_STORAGE_KEY, next ? "1" : "0");
       } catch {
         // Ignore storage write errors.
       }
@@ -96,7 +130,7 @@ export function AppShell({
     ) {
       return;
     }
-    setDrawerExpanded(false);
+    setDrawerOpen(false);
     onNavigate(route);
   }
 
@@ -110,113 +144,181 @@ export function AppShell({
     onChangeEvent(nextId);
   }
 
-  const shellClasses = [
+  const mainStages = STAGES.filter((s) => s.id !== "sistem");
+  const systemStage = STAGES.find((s) => s.id === "sistem") as StageDef;
+
+  function renderStage(s: StageDef) {
+    const active = s.id === stage.id;
+    const warn = stageStatus[s.id]?.warn ?? 0;
+    return (
+      <button
+        key={s.id}
+        type="button"
+        className="uc-stage"
+        aria-current={active ? "true" : undefined}
+        aria-label={`${s.number ? `Tahap ${s.number}: ` : ""}${s.label}${warn ? `, ${warn} perlu tindakan` : ""}`}
+        onClick={() => safeNavigate(firstPageOf(s))}
+      >
+        {s.number && <span className="uc-stage-n">{s.number}</span>}
+        <span className="uc-stage-ring">
+          {STAGE_ICONS[s.id]}
+          {warn > 0 && <span className="uc-stage-pip" aria-hidden="true" />}
+        </span>
+        <span className="uc-stage-t">{s.label}</span>
+      </button>
+    );
+  }
+
+  const status = stageStatus[stage.id];
+  const checks = status?.checks ?? [];
+  const doneCount = checks.filter(Boolean).length;
+  const activeEvent = events.find((e) => e.id === activeEventId);
+
+  const crumbs = [
+    { label: "Ujian Cerdas", route: "/" },
+    { label: stage.label, route: firstPageOf(stage) },
+    ...(section ? [{ label: section }] : []),
+    { label: page.label },
+  ];
+
+  const shellClass = [
     "uc-app",
-    collapsed ? "is-collapsed" : "",
-    drawerExpanded ? "is-expanded" : "",
+    paneHidden ? "is-mini" : "",
+    drawerOpen ? "is-drawer" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <div className={shellClasses}>
+    <div className={shellClass}>
       <div
-        className="uc-mobile-backdrop"
+        className="uc-scrim"
         aria-hidden="true"
         onClick={() => {
-          setDrawerExpanded(false);
+          setDrawerOpen(false);
           hamburgerRef.current?.focus();
         }}
       />
-
-      <aside className="uc-sidebar" aria-label="Navigasi utama">
-        <div className="uc-brand">
-          <div className="uc-brand-mark" aria-hidden="true">
-            <ShieldCheck size={20} />
+      <aside className="uc-sb" aria-label="Navigasi utama">
+        <nav className="uc-rail" aria-label="Tahap kegiatan">
+          <div className="uc-rail-logo" aria-hidden="true">
+            <ClipboardCheck size={20} strokeWidth={1.75} />
           </div>
-          <div className="uc-brand-meta">
-            <span className="uc-brand-title">Ujian Cerdas</span>
-            <span className="uc-brand-sub">Studio Administrasi</span>
-          </div>
-        </div>
-
-        <nav className="uc-nav-scroll" aria-label="Menu modul">
-          {navGroups.map((group) => (
-            <div key={group.label}>
-              <div className="uc-nav-group">{group.label}</div>
-              {group.items.map((item) => {
-                const active = currentRoute === item.route;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`uc-nav-item ${active ? "is-active" : ""}`}
-                    title={item.label}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => safeNavigate(item.route)}
-                  >
-                    {item.icon}
-                    <span className="uc-nav-text">{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+          {mainStages.map(renderStage)}
+          <div className="uc-rail-sp" />
+          {renderStage(systemStage)}
         </nav>
-
-        <div className="uc-nav-foot">
-          <span>Workspace lokal · Offline</span>
+        <div className="uc-pane">
+          <div className="uc-pane-h">
+            {stage.number && <span className="uc-pane-n">Tahap {stage.number}</span>}
+            <b>{stage.label}</b>
+            {checks.length > 0 && (
+              <>
+                <div
+                  className="uc-pane-prog"
+                  role="img"
+                  aria-label={`${doneCount} dari ${checks.length} siap`}
+                >
+                  {checks.map((ok, i) => (
+                    <i key={i} className={ok ? "is-ok" : "is-warn"} />
+                  ))}
+                </div>
+                <small>
+                  {doneCount} dari {checks.length} siap
+                </small>
+              </>
+            )}
+          </div>
+          <nav className="uc-pane-nav" aria-label={`Halaman ${stage.label}`}>
+            {stage.sections.map((sec, si) => (
+              <div key={sec.label ?? si}>
+                {sec.label && <div className="uc-pane-sec">{sec.label}</div>}
+                {sec.pages.map((p) => {
+                  const current = p.route === page.route;
+                  const warn = pageWarn[p.route] ?? 0;
+                  const meta = pageMeta[p.route];
+                  return (
+                    <button
+                      key={p.route}
+                      type="button"
+                      className="uc-pi"
+                      aria-current={current ? "page" : undefined}
+                      onClick={() => safeNavigate(p.route)}
+                    >
+                      <span className="uc-pi-l">{p.label}</span>
+                      {warn > 0 ? (
+                        <span className="uc-pi-m">
+                          <span className="uc-pi-warn">{warn}</span>
+                        </span>
+                      ) : meta === "done" ? (
+                        <span className="uc-pi-m" aria-label="selesai">
+                          <Check size={14} aria-hidden="true" />
+                        </span>
+                      ) : meta !== undefined ? (
+                        <span className="uc-pi-m">{meta}</span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+          <div className="uc-pane-f">
+            <b>{institutionName}</b>
+            Ujian Cerdas {appVersion} · freeware
+          </div>
         </div>
       </aside>
 
       <div className="uc-main">
         <header className="uc-topbar">
-          <Button
+          <button
             ref={hamburgerRef}
-            variant="neutral"
-            size="sm"
-            iconOnly
-            aria-label="Buka atau tutup navigasi"
-            aria-expanded={drawerExpanded || !collapsed}
-            onClick={toggleSidebar}
+            type="button"
+            className="uc-ib"
+            aria-label="Tampilkan atau sembunyikan panel navigasi"
+            aria-expanded={drawerOpen || !paneHidden}
+            onClick={toggleNav}
           >
             <Menu size={18} aria-hidden="true" />
-          </Button>
-
-          <div className="uc-context">
-            <label htmlFor="uc-event-select" className="uc-sub">
-              Kegiatan aktif
+          </button>
+          <Breadcrumb items={crumbs} onNavigate={safeNavigate} />
+          <div className="uc-topbar-r">
+            <label className="uc-evsel" title={activeEvent?.label}>
+              <span className="uc-evsel-dot" aria-hidden="true" />
+              <span className="uc-visually-hidden">Kegiatan aktif</span>
+              <select
+                value={activeEventId}
+                onChange={(e) => handleEventChange(e.target.value)}
+              >
+                {events.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.label}
+                  </option>
+                ))}
+              </select>
             </label>
-            <select
-              id="uc-event-select"
-              className="uc-select"
-              style={{ width: "auto", minWidth: 200 }}
-              value={activeEventId}
-              onChange={(e) => handleEventChange(e.target.value)}
-            >
-              {events.map((ev) => (
-                <option key={ev.id} value={ev.id}>
-                  {ev.label}
-                </option>
-              ))}
-            </select>
+            <ThemeSwitcher />
           </div>
-
-          <div className="uc-topbar-spacer" />
-
-          <ThemeSwitcher />
         </header>
-
-        <Breadcrumb items={breadcrumbs} onNavigate={safeNavigate} />
-
-        <main className="uc-workspace">
-          <div className="uc-workspace-inner">{children}</div>
+        {strip}
+        <main className="uc-content">
+          <div className="uc-wrap">
+            <div className="uc-page-h">
+              <div>
+                <div className="uc-eyebrow">
+                  {stage.number && <span className="uc-eyebrow-n">{stage.number}</span>}
+                  {stage.label}
+                  {section ? ` · ${section}` : ""}
+                </div>
+                <h1>{page.title}</h1>
+                {pageDescription && <p>{pageDescription}</p>}
+              </div>
+              {pageActions && <div className="uc-actions">{pageActions}</div>}
+            </div>
+            <div className="uc-page-b">{children}</div>
+          </div>
         </main>
-
-        <footer className="uc-statusbar">
-          <span>Penyimpanan lokal aktif · Tidak memerlukan internet</span>
-          <span>Ujian Cerdas v0.1</span>
-        </footer>
       </div>
     </div>
   );

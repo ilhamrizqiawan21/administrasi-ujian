@@ -1,25 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Archive,
-  Banknote,
-  Calendar,
-  CheckSquare,
-  ClipboardCheck,
-  Cpu,
-  DatabaseBackup,
-  FileCode2,
-  FileSpreadsheet,
-  Grid2x2,
-  Info,
-  LayoutDashboard,
-  Network,
-  Package,
-  Settings,
-  UserCheck,
-  Users,
-} from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { AppShell, type NavGroup } from "./components/shared/AppShell";
+import { AppShell, type StageStatus } from "./components/shared/AppShell";
+import { EventStrip, dateRange } from "./components/shared/EventStrip";
 import { DataTable } from "./components/shared/DataTable";
 import { RowActions } from "./components/shared/RowActions";
 import { ExportActionGroup } from "./components/ui/Button";
@@ -35,8 +17,8 @@ import { LpjPage } from "./features/lpj/LpjPage";
 import { ArchivePage } from "./features/arc/ArchivePage";
 import { BackupPage } from "./features/bak/BackupPage";
 import { AboutPage } from "./features/lic/AboutPage";
-import type { ExamItem } from "./features/evt/types";
-import { MasterDataPage } from "./features/mst/MasterDataPage";
+import type { ExamDashboardData, ExamItem } from "./features/evt/types";
+import { MasterDataPage, type MasterTab } from "./features/mst/MasterDataPage";
 import { ExecutionPage } from "./features/ops/ExecutionPage";
 import { CommitteePage } from "./features/com/CommitteePage";
 import { DocumentCenterPage } from "./features/doc/DocumentCenterPage";
@@ -47,6 +29,7 @@ import { TimetablePage } from "./features/ses/TimetablePage";
 import { TemplatesPage } from "./features/tpl/TemplatesPage";
 import { TasksPage } from "./features/tsk/TasksPage";
 import { invokeBridge } from "./lib/bridge";
+import { normalizeRoute, type StageId } from "./lib/navigation";
 import { useHashRoute } from "./lib/router";
 
 interface AppInfo {
@@ -64,140 +47,18 @@ interface DiagnosticRow {
   status: string;
 }
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    label: "Workspace",
-    items: [
-      {
-        id: "overview",
-        label: "Dashboard",
-        route: "/",
-        icon: <LayoutDashboard size={18} aria-hidden="true" />,
-      },
-      {
-        id: "events",
-        label: "Kegiatan Ujian",
-        route: "/events",
-        icon: <Calendar size={18} aria-hidden="true" />,
-      },
-    ],
-  },
-  {
-    label: "Persiapan",
-    items: [
-      {
-        id: "master",
-        label: "Master Data",
-        route: "/master",
-        icon: <Users size={18} aria-hidden="true" />,
-      },
-      {
-        id: "timetable",
-        label: "Jadwal Ujian",
-        route: "/timetable",
-        icon: <Calendar size={18} aria-hidden="true" />,
-      },
-      {
-        id: "seating",
-        label: "Denah Duduk",
-        route: "/seating",
-        icon: <Grid2x2 size={18} aria-hidden="true" />,
-      },
-      {
-        id: "invigilation",
-        label: "Jadwal Pengawas",
-        route: "/invigilation",
-        icon: <UserCheck size={18} aria-hidden="true" />,
-      },
-      {
-        id: "committee",
-        label: "Kepanitiaan",
-        route: "/committee",
-        icon: <Network size={18} aria-hidden="true" />,
-      },
-      {
-        id: "tasks",
-        label: "Tugas & Timeline",
-        route: "/tasks",
-        icon: <CheckSquare size={18} aria-hidden="true" />,
-      },
-      {
-        id: "expedition",
-        label: "Ekspedisi & Bahan",
-        route: "/expedition",
-        icon: <Package size={18} aria-hidden="true" />,
-      },
-      {
-        id: "execution",
-        label: "Pelaksanaan Ujian",
-        route: "/execution",
-        icon: <ClipboardCheck size={18} aria-hidden="true" />,
-      },
-      {
-        id: "documents",
-        label: "Pusat Dokumen",
-        route: "/documents",
-        icon: <FileSpreadsheet size={18} aria-hidden="true" />,
-      },
-      {
-        id: "finance",
-        label: "Keuangan & Honor",
-        route: "/finance",
-        icon: <Banknote size={18} aria-hidden="true" />,
-      },
-      {
-        id: "lpj",
-        label: "LPJ & Laporan",
-        route: "/lpj",
-        icon: <FileSpreadsheet size={18} aria-hidden="true" />,
-      },
-      {
-        id: "archive",
-        label: "Arsip & Retensi",
-        route: "/archive",
-        icon: <Archive size={18} aria-hidden="true" />,
-      },
-    ],
-  },
-  {
-    label: "Sistem",
-    items: [
-      {
-        id: "pengaturan",
-        label: "Pengaturan",
-        route: "/pengaturan",
-        icon: <Settings size={18} aria-hidden="true" />,
-      },
-      {
-        id: "templates",
-        label: "Template & Kop",
-        route: "/templates",
-        icon: <FileCode2 size={18} aria-hidden="true" />,
-      },
-      {
-        id: "backup",
-        label: "Backup & Pemulihan",
-        route: "/backup",
-        icon: <DatabaseBackup size={18} aria-hidden="true" />,
-      },
-      {
-        id: "tentang",
-        label: "Tentang",
-        route: "/tentang",
-        icon: <Info size={18} aria-hidden="true" />,
-      },
-      {
-        id: "diagnostik",
-        label: "Diagnostik",
-        route: "/diagnostik",
-        icon: <Cpu size={18} aria-hidden="true" />,
-      },
-    ],
-  },
-];
+const MASTER_TABS: Record<string, MasterTab> = {
+  "/master/siswa": "students",
+  "/master/guru": "staff",
+  "/master/kelas": "classes",
+  "/master/mapel": "subjects",
+  "/master/ruang": "rooms",
+  "/master/kualitas": "quality",
+};
 
 export function App() {
-  const [route, navigate] = useHashRoute();
+  const [rawRoute, navigate] = useHashRoute();
+  const route = normalizeRoute(rawRoute);
   const { pushToast } = useToast();
   const [onboarding, setOnboarding] = useState<OnboardingStatus | null>(null);
   const [activeInstitutionId, setActiveInstitutionId] = useState<string>("");
@@ -208,6 +69,7 @@ export function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<string | null>(null);
+  const [dashboard, setDashboard] = useState<ExamDashboardData | null>(null);
 
   const refreshBootstrap = useCallback(async () => {
     const [appInfo, onboard] = await Promise.all([
@@ -264,6 +126,35 @@ export function App() {
     () => exams.find((e) => e.id === activeExamId) ?? exams[0] ?? null,
     [exams, activeExamId]
   );
+
+  useEffect(() => {
+    if (!activeInstitutionId || !activeExam) {
+      setDashboard(null);
+      return;
+    }
+    let active = true;
+    invokeBridge<ExamDashboardData>("evt.exams.dashboard", {
+      institution_id: activeInstitutionId,
+      exam_id: activeExam.id,
+    })
+      .then((res) => {
+        if (active) setDashboard(res);
+      })
+      .catch(() => {
+        if (active) setDashboard(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeInstitutionId, activeExam, route]);
+
+  const stageStatus = useMemo<Partial<Record<StageId, StageStatus>>>(() => {
+    if (!dashboard) return {};
+    const checks = dashboard.checklist.map((c) => c.done);
+    return {
+      persiapan: { warn: checks.filter((ok) => !ok).length, checks },
+    };
+  }, [dashboard]);
 
   const packageRows = useMemo<DiagnosticRow[]>(() => {
     if (!info) return [];
@@ -325,128 +216,6 @@ export function App() {
     );
   }
 
-  const breadcrumbs =
-    route === "/events"
-      ? [{ label: "Workspace", route: "/" }, { label: "Kegiatan Ujian" }]
-      : route === "/timetable"
-        ? [
-            { label: "Workspace", route: "/" },
-            { label: "Persiapan" },
-            { label: "Jadwal Ujian" },
-          ]
-        : route === "/seating"
-          ? [
-              { label: "Workspace", route: "/" },
-              { label: "Persiapan" },
-              { label: "Denah Duduk" },
-            ]
-          : route === "/invigilation"
-            ? [
-                { label: "Workspace", route: "/" },
-                { label: "Persiapan" },
-                { label: "Jadwal Pengawas" },
-              ]
-            : route === "/committee"
-              ? [
-                  { label: "Workspace", route: "/" },
-                  { label: "Persiapan" },
-                  { label: "Kepanitiaan" },
-                ]
-              : route === "/tasks"
-                ? [
-                    { label: "Workspace", route: "/" },
-                    { label: "Persiapan" },
-                    { label: "Tugas & Timeline" },
-                  ]
-                : route === "/expedition"
-                  ? [
-                      { label: "Workspace", route: "/" },
-                      { label: "Persiapan" },
-                      { label: "Ekspedisi & Bahan" },
-                    ]
-                  : route === "/execution"
-                    ? [
-                        { label: "Workspace", route: "/" },
-                        { label: "Pelaksanaan" },
-                        { label: "Pelaksanaan Ujian" },
-                      ]
-                    : route === "/documents"
-                      ? [
-                          { label: "Workspace", route: "/" },
-                          { label: "Dokumen" },
-                          { label: "Pusat Dokumen" },
-                        ]
-                      : route === "/finance"
-                        ? [
-                            { label: "Workspace", route: "/" },
-                            { label: "Keuangan" },
-                            { label: "Keuangan & Honor" },
-                          ]
-        : route === "/master"
-        ? [
-            { label: "Workspace", route: "/" },
-            { label: "Persiapan" },
-            { label: "Master Data" },
-          ]
-        : route === "/pengaturan"
-          ? [
-              { label: "Workspace", route: "/" },
-              { label: "Sistem" },
-              { label: "Pengaturan" },
-            ]
-          : route === "/templates"
-            ? [
-                { label: "Workspace", route: "/" },
-                { label: "Sistem" },
-                { label: "Template & Kop" },
-              ]
-          : route === "/tentang"
-            ? [
-                { label: "Workspace", route: "/" },
-                { label: "Sistem" },
-                { label: "Tentang" },
-              ]
-          : route === "/diagnostik"
-            ? [
-                { label: "Workspace", route: "/" },
-                { label: "Sistem" },
-                { label: "Diagnostik" },
-              ]
-            : [{ label: "Workspace" }, { label: "Dashboard" }];
-
-  const pageTitle =
-    route === "/events"
-      ? "Kegiatan Ujian"
-      : route === "/timetable"
-        ? "Jadwal Ujian"
-        : route === "/seating"
-          ? "Denah & Alokasi Ruang"
-          : route === "/invigilation"
-            ? "Jadwal Pengawas"
-            : route === "/committee"
-              ? "Kepanitiaan & Rapat"
-              : route === "/tasks"
-                ? "Tugas & Timeline"
-                : route === "/expedition"
-                  ? "Ekspedisi & Bahan Ujian"
-                  : route === "/execution"
-                    ? "Pelaksanaan Ujian"
-                    : route === "/documents"
-                      ? "Pusat Dokumen"
-                      : route === "/finance"
-                        ? "Anggaran & Honorarium"
-        : route === "/master"
-        ? "Master Data"
-        : route === "/pengaturan"
-          ? "Pengaturan Lembaga"
-          : route === "/templates"
-            ? "Template & Branding"
-          : route === "/tentang"
-            ? "Tentang Aplikasi"
-          : route === "/diagnostik"
-            ? "Diagnostik Runtime"
-            : "Dashboard Ujian";
-
   const contextOptions =
     exams.length > 0
       ? exams.map((e) => ({ id: e.id, label: e.title }))
@@ -454,28 +223,27 @@ export function App() {
 
   return (
     <AppShell
-      navGroups={NAV_GROUPS}
       currentRoute={route}
       onNavigate={navigate}
-      breadcrumbs={breadcrumbs}
       events={contextOptions}
       activeEventId={activeExam?.id ?? ""}
       onChangeEvent={setActiveExamId}
+      institutionName={activeInstitution?.name ?? "Ujian Cerdas"}
+      appVersion={info?.app_version ?? ""}
+      stageStatus={stageStatus}
+      pageMeta={{ "/events": exams.length }}
+      strip={
+        <EventStrip
+          institutionId={activeInstitution?.id ?? ""}
+          exam={activeExam}
+        />
+      }
+      pageDescription={
+        activeExam
+          ? `${activeExam.title} · ${dateRange(activeExam.starts_on, activeExam.ends_on)}`
+          : "Belum ada kegiatan ujian. Buat kegiatan di Ringkasan › Kegiatan ujian."
+      }
     >
-      <div className="uc-pagehead">
-        <div>
-          <p className="uc-eyebrow">
-            {activeInstitution?.name ?? "Ujian Cerdas"}
-          </p>
-          <h1>{pageTitle}</h1>
-          <p className="uc-sub">
-            {activeExam
-              ? `${activeExam.title} · ${activeExam.starts_on} – ${activeExam.ends_on}`
-              : "Workspace desktop lokal terisolasi per lembaga."}
-          </p>
-        </div>
-      </div>
-
       {error && (
         <section className="uc-panel" role="alert">
           <div className="uc-panel-body uc-field-error">
@@ -547,8 +315,11 @@ export function App() {
           institutionId={activeInstitution.id}
           onEventsChanged={() => void refreshBootstrap()}
         />
-      ) : route === "/master" && activeInstitution ? (
-        <MasterDataPage institutionId={activeInstitution.id} />
+      ) : route in MASTER_TABS && activeInstitution ? (
+        <MasterDataPage
+          institutionId={activeInstitution.id}
+          tab={MASTER_TABS[route]}
+        />
       ) : route === "/pengaturan" && activeInstitution ? (
         <SettingsPage
           institution={activeInstitution}

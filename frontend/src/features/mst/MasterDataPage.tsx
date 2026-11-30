@@ -23,15 +23,27 @@ import type {
   SubjectItem,
 } from "./types";
 
-type MasterTab = "students" | "staff" | "classes" | "subjects" | "rooms" | "quality";
+export type MasterTab =
+  | "students"
+  | "staff"
+  | "classes"
+  | "subjects"
+  | "rooms"
+  | "quality";
 
 export interface MasterDataPageProps {
   institutionId: string;
+  /** When set, the page is driven by navigation and hides its own tab bar. */
+  tab?: MasterTab;
 }
 
-export function MasterDataPage({ institutionId }: MasterDataPageProps) {
+export function MasterDataPage({
+  institutionId,
+  tab: routeTab,
+}: MasterDataPageProps) {
   const { pushToast } = useToast();
-  const [tab, setTab] = useState<MasterTab>("students");
+  const [tabState, setTab] = useState<MasterTab>("students");
+  const tab = routeTab ?? tabState;
 
   const [students, setStudents] = useState<StudentItem[]>([]);
   const [staff, setStaff] = useState<StaffItem[]>([]);
@@ -401,7 +413,7 @@ export function MasterDataPage({ institutionId }: MasterDataPageProps) {
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <div className="uc-actions" role="tablist" aria-label="Kategori master data">
-        {tabs.map((item) => (
+        {!routeTab && tabs.map((item) => (
           <Button
             key={item.id}
             role="tab"
