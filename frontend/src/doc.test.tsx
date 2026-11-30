@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ToastProvider } from "./components/ui/Feedback";
 import { DocumentCenterPage } from "./features/doc/DocumentCenterPage";
 import { ThemeProvider } from "./lib/theme";
@@ -22,7 +22,7 @@ const MOCK_EXAM = {
 };
 
 describe("DOC-01..DOC-09 Document Center UI", () => {
-  it("renders document generator, format/paper selectors, and version history", async () => {
+  it("renders the document shelf from doc.catalog and keeps the run history", async () => {
     render(
       <ThemeProvider>
         <ToastProvider>
@@ -31,11 +31,32 @@ describe("DOC-01..DOC-09 Document Center UI", () => {
       </ThemeProvider>
     );
 
+    const shelf = await screen.findByLabelText("Rak dokumen");
+    expect(within(shelf).getByText("Kartu peserta")).toBeInTheDocument();
+    expect(within(shelf).getAllByText("Siap")).toHaveLength(4);
+    expect(within(shelf).getAllByText("1 data kurang")).toHaveLength(2);
+
+    // category filter
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Kelompok dokumen" })).getByRole("button", {
+        name: /^Jadwal/,
+      })
+    );
+    expect(within(shelf).queryByText("Kartu peserta")).not.toBeInTheDocument();
+    expect(within(shelf).getByText("Jadwal ujian")).toBeInTheDocument();
+
+    // generate dialog lists missing data and offers only supported formats
+    fireEvent.click(screen.getByRole("button", { name: "Buat Jadwal ujian" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("1 data belum lengkap")).toBeInTheDocument();
+    const fmt = within(dialog).getByLabelText("Format") as HTMLSelectElement;
+    expect([...fmt.options].map((o) => o.value)).toEqual(["pdf", "xlsx"]);
+
+    // history view keeps reprint
+    fireEvent.click(screen.getByRole("button", { name: "Riwayat" }));
     await waitFor(() => {
       expect(screen.getByLabelText("Riwayat Dokumen")).toBeInTheDocument();
     });
-    expect(screen.getByLabelText("Jenis Dokumen")).toBeInTheDocument();
-    expect(screen.getByLabelText("Format Dokumen")).toBeInTheDocument();
-    expect(screen.getByText("daftar_hadir")).toBeInTheDocument();
+    expect(screen.getByText("001/UJN/2026")).toBeInTheDocument();
   });
 });
