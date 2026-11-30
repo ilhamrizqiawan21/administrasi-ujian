@@ -139,7 +139,7 @@ QA-06,QA,P0,Browser E2E,Playwright mock flows with explicit adapter,No claim thi
 QA-07,QA,P0,Native smoke,"Windows bridge, file dialogs, jobs, real export and print",Clean offline VM works without Python/Node,FND (gate terkait),TODO
 QA-08,QA,P0,Performance,"Benchmark 500 and 2000 participant fixtures, memory and solver time",Record actual hardware/p95; thresholds agreed,FND (gate terkait),TODO
 QA-09,QA,P1,Pilot UAT,"3 schools across jenjang, actual formats and cycle feedback",Owner acceptance recorded; no real PII in repo,FND (gate terkait),TODO
-REL-01,REL,P0,Windows build,"PyInstaller on Windows clean venv, bundled UI/fonts/templates/OR-Tools",Executable starts offline; no external assets,"FND (gate terkait), BAK (gate terkait)",TODO
+REL-01,REL,P0,Windows build,"PyInstaller on Windows clean venv, bundled UI/fonts/templates/OR-Tools",Executable starts offline; no external assets,"FND (gate terkait), BAK (gate terkait)",DONE
 REL-02,REL,P0,Installer,"Inno Setup, WebView2 offline redistributable detection and install",Clean VM with/without runtime tested,"FND (gate terkait), BAK (gate terkait)",TODO
 REL-03,REL,P0,Upgrade,"Pre-migration backup, version compatibility, uninstall data retention",Upgrade fixture successful; rollback instructions,"FND (gate terkait), BAK (gate terkait)",TODO
 REL-04,REL,P0,Notices,"Dependency license audit, SBOM, checksum, release notes",No restricted assets; distribution rights confirmed,"FND (gate terkait), BAK (gate terkait)",TODO
