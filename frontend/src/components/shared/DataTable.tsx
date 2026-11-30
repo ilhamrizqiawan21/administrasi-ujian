@@ -27,6 +27,9 @@ export interface DataTableProps<TData extends { id: string }> {
   emptyTitle?: string;
   emptyDescription?: string;
   getCellAlign?: (columnId: string) => CellAlign;
+  /** Row click/Enter selects a record (list + inspector pattern). */
+  onRowClick?: (row: TData) => void;
+  selectedRowId?: string | null;
 }
 
 export function DataTable<TData extends { id: string }>({
@@ -39,6 +42,8 @@ export function DataTable<TData extends { id: string }>({
   emptyTitle = "Belum ada data",
   emptyDescription = "Tambahkan data baru untuk mulai mengelola daftar ini.",
   getCellAlign,
+  onRowClick,
+  selectedRowId,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -187,7 +192,33 @@ export function DataTable<TData extends { id: string }>({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id}>
+                <tr
+                  key={row.id}
+                  className={[
+                    onRowClick ? "is-click" : "",
+                    selectedRowId === row.original.id ? "is-sel" : "",
+                  ].join(" ").trim() || undefined}
+                  aria-selected={onRowClick ? selectedRowId === row.original.id : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onClick={
+                    onRowClick
+                      ? (e) => {
+                          if ((e.target as HTMLElement).closest("button,input,a,select")) return;
+                          onRowClick(row.original);
+                        }
+                      : undefined
+                  }
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          if (e.key === "Enter" && e.target === e.currentTarget) {
+                            e.preventDefault();
+                            onRowClick(row.original);
+                          }
+                        }
+                      : undefined
+                  }
+                >
                   {row.getVisibleCells().map((cell) => {
                     const colId = cell.column.id;
                     const align =

@@ -4,6 +4,8 @@ import { Plus, Upload } from "lucide-react";
 import { DataTable } from "../../components/shared/DataTable";
 import { RowActions } from "../../components/shared/RowActions";
 import { Button, ExportActionGroup, TabButton } from "../../components/ui/Button";
+import type { ExamItem, ExamParticipantItem } from "../evt/types";
+import { StudentInspector } from "./StudentInspector";
 import { StatePanel, StatusIndicator, useToast } from "../../components/ui/Feedback";
 import {
   IdentifierField,
@@ -35,15 +37,41 @@ export interface MasterDataPageProps {
   institutionId: string;
   /** When set, the page is driven by navigation and hides its own tab bar. */
   tab?: MasterTab;
+  /** Active exam, used to show the participant ticket in the inspector. */
+  activeExam?: ExamItem | null;
 }
 
 export function MasterDataPage({
   institutionId,
   tab: routeTab,
+  activeExam = null,
 }: MasterDataPageProps) {
   const { pushToast } = useToast();
   const [tabState, setTab] = useState<MasterTab>("students");
   const tab = routeTab ?? tabState;
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [participants, setParticipants] = useState<ExamParticipantItem[]>([]);
+
+  useEffect(() => {
+    if (!activeExam) {
+      setParticipants([]);
+      return;
+    }
+    let live = true;
+    invokeBridge<{ items: ExamParticipantItem[] }>("evt.participants.list", {
+      institution_id: institutionId,
+      exam_id: activeExam.id,
+    })
+      .then((res) => {
+        if (live) setParticipants(res.items);
+      })
+      .catch(() => {
+        if (live) setParticipants([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [institutionId, activeExam]);
 
   const [students, setStudents] = useState<StudentItem[]>([]);
   const [staff, setStaff] = useState<StaffItem[]>([]);
@@ -407,6 +435,9 @@ export function MasterDataPage({
     { id: "quality", label: `Kualitas Data (${issues.length})` },
   ];
 
+  const selectedStudent =
+    students.find((x) => x.id === selectedStudentId) ?? students[0] ?? null;
+
   const importableTab =
     tab === "students" || tab === "staff" || tab === "subjects" || tab === "rooms";
 
@@ -510,15 +541,52 @@ export function MasterDataPage({
       )}
 
       {tab === "students" && (
-        <DataTable
-          data={students}
-          columns={studentCols}
-          searchPlaceholder="Cari NIS, NISN, atau nama..."
-          toolbarExtra={
-            <ExportActionGroup onExportExcel={() => handleExportXlsx("students")} />
-          }
-          getCellAlign={(id) => (id === "active" ? "center" : "left")}
-        />
+        <div className="uc-cols is-side-r">
+          <DataTable
+            data={students}
+            columns={studentCols}
+            searchPlaceholder="Cari NIS, NISN, atau nama..."
+            toolbarExtra={
+              <ExportActionGroup onExportExcel={() => handleExportXlsx("students")} />
+            }
+            getCellAlign={(id) => (id === "active" ? "center" : "left")}
+            onRowClick={(r) => setSelectedStudentId(r.id)}
+            selectedRowId={selectedStudent?.id ?? null}
+          />
+          <StudentInspector
+            student={selectedStudent}
+            className={
+              classes.find((c) => c.id === selectedStudent?.class_id)?.name ?? null
+            }
+            examTitle={activeExam?.title ?? null}
+            participant={
+              selectedStudent
+                ? participants.find(
+                    (p) => p.code === (selectedStudent.nis ?? selectedStudent.id.slice(0, 8))
+                  ) ?? null
+                : null
+            }
+            onEdit={() => {
+              if (!selectedStudent) return;
+              setStudentForm({
+                id: selectedStudent.id,
+                expected_revision: selectedStudent.revision,
+                nis: selectedStudent.nis ?? "",
+                nisn: selectedStudent.nisn ?? "",
+                full_name: selectedStudent.full_name,
+              });
+              setStudentModalOpen(true);
+            }}
+            onDelete={() =>
+              selectedStudent &&
+              setDeleteTarget({
+                kind: "students",
+                id: selectedStudent.id,
+                label: selectedStudent.full_name,
+              })
+            }
+          />
+        </div>
       )}
 
       {tab === "staff" && (

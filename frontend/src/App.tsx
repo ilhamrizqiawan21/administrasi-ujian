@@ -328,6 +328,7 @@ export function App() {
         <MasterDataPage
           institutionId={activeInstitution.id}
           tab={MASTER_TABS[route]}
+          activeExam={activeExam}
         />
       ) : route === "/pengaturan" && activeInstitution ? (
         <SettingsPage

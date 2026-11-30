@@ -569,3 +569,12 @@ textarea {
   display: grid;
   gap: 4px;
 }
+
+.uc-table tbody tr.is-click {
+  cursor: pointer;
+}
+
+.uc-table tbody tr.is-sel {
+  background: var(--row-selected);
+  box-shadow: inset 3px 0 0 var(--primary);
+}

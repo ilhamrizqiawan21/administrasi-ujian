@@ -847,3 +847,105 @@ html[data-theme="dark"] .uc-thumb {
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
+
+/* List + inspector (master data) */
+.uc-cols.is-side-r {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+.uc-insp {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+.uc-insp-h {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.uc-insp-h b {
+  display: block;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.uc-insp-h .uc-sub {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+}
+.uc-insp-av {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-weight: 700;
+  background: color-mix(in oklab, var(--chart-6) var(--tint-mix), var(--card));
+  color: var(--chart-6);
+  flex: none;
+}
+.uc-ticket {
+  margin: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.uc-ticket-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--table-header);
+}
+.uc-ticket-h b {
+  font-family: var(--font-mono);
+}
+.uc-ticket-b {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px dashed var(--border);
+}
+.uc-ticket-b div {
+  padding: 8px 12px;
+  border-right: 1px dashed var(--border);
+}
+.uc-ticket-b div:last-child {
+  border-right: 0;
+}
+.uc-ticket-b small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+.uc-kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0 16px 16px;
+}
+.uc-kv dt {
+  color: var(--muted-foreground);
+}
+.uc-kv dd {
+  margin: 0;
+  font-weight: 500;
+}
+.uc-insp-f {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 1180px) {
+  .uc-cols.is-side-r {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .uc-insp {
+    position: static;
+  }
+}

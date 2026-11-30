@@ -273,7 +273,21 @@ export async function invokeDevMock(
         blockers: [],
       });
     case "evt.participants.list":
-      return ok({ items: [] });
+      return ok({
+        items: [
+          {
+            id: "pt-1",
+            exam_person_id: "ep-1",
+            code: "0001",
+            display_name: "Nabila Putri",
+            level_label: "VII",
+            class_label: "7A",
+            participant_number: "SAS-07-001",
+            eligibility: "eligible",
+            revision: 1,
+          },
+        ],
+      });
     case "evt.groups.list":
       return ok({ groups: [], subjects: [] });
     case "ses.plans.list":
