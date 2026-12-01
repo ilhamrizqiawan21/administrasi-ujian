@@ -28,17 +28,26 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <main className="spike-shell">
-          <section className="panel error-panel" role="alert">
-            <h1>Antarmuka Mengalami Gangguan</h1>
-            <p>{this.state.message}</p>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => window.location.reload()}
-            >
-              Muat Ulang
-            </button>
+        <main className="uc-fatal">
+          <section className="uc-panel" role="alert">
+            <div className="uc-panel-head">
+              <h2>Antarmuka mengalami gangguan</h2>
+            </div>
+            <div className="uc-panel-body uc-stack">
+              <p className="uc-sub">{this.state.message}</p>
+              <p className="uc-sub">
+                Data tersimpan tidak terpengaruh. Muat ulang untuk melanjutkan.
+              </p>
+              <div>
+                <button
+                  type="button"
+                  className="uc-btn uc-btn-primary uc-btn-md"
+                  onClick={() => window.location.reload()}
+                >
+                  Muat ulang
+                </button>
+              </div>
+            </div>
           </section>
         </main>
       );

@@ -3,6 +3,7 @@ import {
   useId,
   type InputHTMLAttributes,
   type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from "react";
 
 interface FieldWrapperProps {
@@ -214,5 +215,58 @@ export function CurrencyField({
         }}
       />
     </FieldShell>
+  );
+}
+
+export interface TextAreaFieldProps
+  extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label: string;
+  hint?: string;
+  error?: string;
+}
+
+export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>(
+  function TextAreaField({ label, hint, error, id, required, ...rest }, ref) {
+    const autoId = useId();
+    const areaId = id ?? autoId;
+    const describedBy = error
+      ? `${areaId}-error`
+      : hint
+        ? `${areaId}-hint`
+        : undefined;
+    return (
+      <FieldShell
+        label={label}
+        htmlFor={areaId}
+        hint={hint}
+        error={error}
+        required={required}
+      >
+        <textarea
+          ref={ref}
+          id={areaId}
+          className="uc-input"
+          required={required}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={describedBy}
+          {...rest}
+        />
+      </FieldShell>
+    );
+  }
+);
+
+export interface CheckboxFieldProps
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+  label: string;
+}
+
+/** Checkbox with its label on the same line (`.uc-check`). */
+export function CheckboxField({ label, className, ...rest }: CheckboxFieldProps) {
+  return (
+    <label className={["uc-check", className].filter(Boolean).join(" ")}>
+      <input type="checkbox" {...rest} />
+      <span>{label}</span>
+    </label>
   );
 }

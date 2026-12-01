@@ -13,5 +13,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     fileParallelism: false,
+    // Process CSS so design-guard.test.ts can read stylesheets with ?raw.
+    css: true,
   },
 });

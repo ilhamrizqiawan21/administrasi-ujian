@@ -32,11 +32,10 @@ describe("LPJ-01..LPJ-05 LpjPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Peserta Eligible / Hadir")).toBeInTheDocument();
+      expect(screen.getByText("Peserta terdaftar / hadir")).toBeInTheDocument();
     });
-    expect(screen.getByText(/LPJ Kegiatan: PAS Ganjil 2026/)).toBeInTheDocument();
-    expect(screen.getByText("1. Bagian & Narasi")).toBeInTheDocument();
-    expect(screen.getByText("2. Evaluasi & Rekomendasi")).toBeInTheDocument();
-    expect(screen.getByText("3. Daftar Lampiran")).toBeInTheDocument();
+    expect(screen.getByText("Bagian & narasi")).toBeInTheDocument();
+    expect(screen.getByText(/^Evaluasi \(/)).toBeInTheDocument();
+    expect(screen.getByText(/^Lampiran \(/)).toBeInTheDocument();
   });
 });

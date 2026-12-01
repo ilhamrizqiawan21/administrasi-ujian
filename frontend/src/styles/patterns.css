@@ -301,8 +301,11 @@ button.uc-ev:hover {
   font-size: 12px;
   line-height: 16px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Long subject names wrap to two lines before truncating. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 .uc-ev small {
   font-size: 12px;
@@ -310,6 +313,8 @@ button.uc-ev:hover {
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 1180px) {
@@ -1026,4 +1031,66 @@ html[data-theme="dark"] .uc-paper {
   background: none;
   border: 1px solid #d5cdc6;
   border-top-width: 6px;
+}
+
+/* ---------- Generic stack, checkbox and textarea (shared forms) ---------- */
+.uc-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.uc-stack.is-tight {
+  gap: 8px;
+}
+.uc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.uc-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+textarea.uc-input {
+  height: auto;
+  min-height: 96px;
+  padding: 8px 12px;
+  line-height: 20px;
+  resize: vertical;
+}
+.uc-kv.is-flush {
+  padding: 0;
+}
+/* Ledger cell that only displays figures (no navigation). */
+.uc-lc.is-static {
+  cursor: default;
+}
+.uc-lc.is-static:hover {
+  background: none;
+}
+/* Full-screen fallback when the UI crashes (ErrorBoundary). */
+.uc-fatal {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--background);
+}
+.uc-fatal > .uc-panel {
+  width: min(520px, 100%);
+}
+/* TimeAxis outer wrapper (lane header + body). */
+.uc-tl-wrap {
+  min-width: 0;
+}
+/* A component that brings its own panel (DataTable) inside a titled panel
+   shares the outer frame instead of drawing a second border. */
+.uc-panel > .uc-panel {
+  border: 0;
+  border-radius: 0;
 }

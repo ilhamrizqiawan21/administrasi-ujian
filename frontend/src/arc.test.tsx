@@ -18,10 +18,10 @@ describe("ARC-01..ARC-04 ArchivePage", () => {
     await waitFor(() => {
       expect(screen.getByText("PAS Ganjil 2026")).toBeInTheDocument();
     });
-    expect(screen.getByText("1. Browser Arsip & Paket")).toBeInTheDocument();
-    expect(screen.getByText("2. Retensi & Pembersihan")).toBeInTheDocument();
+    expect(screen.getByText("Arsip & paket")).toBeInTheDocument();
+    expect(screen.getByText("Retensi & pembersihan")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("2. Retensi & Pembersihan"));
+    fireEvent.click(screen.getByText("Retensi & pembersihan"));
     await waitFor(() => {
       expect(screen.getByText("PAS Ganjil 2024")).toBeInTheDocument();
     });

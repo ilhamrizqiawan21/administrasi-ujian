@@ -11,8 +11,15 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../components/shared/DataTable";
 import { Button, IconButton, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
+import {
+  CheckboxField,
+  DateField,
+  SelectField,
+  TextField,
+} from "../../components/ui/FormFields";
 import { CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
+import { examStateLabel } from "../../lib/labels";
 import type {
   ArcEventDetailResponse,
   ArcEventItem,
@@ -264,7 +271,11 @@ export function ArchivePage({ institutionId, onEventsChanged }: ArchivePageProps
       { accessorKey: "title", header: "Kegiatan" },
       { accessorKey: "year_label", header: "Tahun Ajaran" },
       { accessorKey: "exam_type_label", header: "Jenis" },
-      { accessorKey: "state", header: "Status" },
+      {
+        accessorKey: "state",
+        header: "Status",
+        cell: ({ row }) => examStateLabel(row.original.state),
+      },
       {
         accessorKey: "package_count",
         header: "Paket ZIP",
@@ -276,7 +287,7 @@ export function ArchivePage({ institutionId, onEventsChanged }: ArchivePageProps
         cell: ({ row }) => {
           const item = row.original;
           return (
-            <div className="row-actions-group">
+            <div className="uc-actions">
               <IconButton
                 label="Lihat detail read-only"
                 icon={<Eye size={16} aria-hidden="true" />}
@@ -321,7 +332,11 @@ export function ArchivePage({ institutionId, onEventsChanged }: ArchivePageProps
     () => [
       { accessorKey: "title", header: "Kegiatan" },
       { accessorKey: "year_label", header: "Tahun" },
-      { accessorKey: "state", header: "Status" },
+      {
+        accessorKey: "state",
+        header: "Status",
+        cell: ({ row }) => examStateLabel(row.original.state),
+      },
       { accessorKey: "ends_on", header: "Tanggal Selesai" },
       {
         accessorKey: "age_days",
@@ -342,7 +357,7 @@ export function ArchivePage({ institutionId, onEventsChanged }: ArchivePageProps
         id: "actions",
         header: "Aksi",
         cell: ({ row }) => (
-          <div className="row-actions-group">
+          <div className="uc-actions">
             <IconButton
               label="Pratinjau dampak & hapus"
               variant="destructive"
@@ -357,158 +372,183 @@ export function ArchivePage({ institutionId, onEventsChanged }: ArchivePageProps
   );
 
   return (
-    <div className="page-stack">
-      <div className="card-surface toolbar-row">
+    <>
+      <div className="uc-toolbar-row">
         <div className="uc-tabs" role="tablist" aria-label="Bagian arsip">
-          <TabButton
-            selected={tab === "browser"}
-            onClick={() => setTab("browser")}
-          >
-            1. Browser Arsip &amp; Paket
+          <TabButton selected={tab === "browser"} onClick={() => setTab("browser")}>
+            Arsip &amp; paket
           </TabButton>
           <TabButton
             selected={tab === "retention"}
             onClick={() => setTab("retention")}
           >
-            2. Retensi &amp; Pembersihan
+            Retensi &amp; pembersihan
           </TabButton>
         </div>
-        {loading && <StatusIndicator tone="neutral" label="Memuat data..." />}
+        {loading && <StatusIndicator tone="neutral" label="Memuat..." />}
       </div>
 
       {tab === "browser" ? (
-        <div className="page-stack">
-          <div className="card-surface filter-grid">
-            <label className="field-block">
-              <span>Tahun Ajaran</span>
+        <section className="uc-panel">
+          <div className="uc-panel-head">
+            <h2>Kegiatan</h2>
+            <div className="uc-filters">
               <select
+                className="uc-select"
+                aria-label="Filter tahun ajaran"
                 value={yearFilter}
                 onChange={(e) => setYearFilter(e.target.value)}
               >
-                <option value="">Semua Tahun</option>
+                <option value="">Semua tahun ajaran</option>
                 {years.map((y) => (
                   <option key={y.id} value={y.id}>
                     {y.label}
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="field-block">
-              <span>Jenis Ujian</span>
               <select
+                className="uc-select"
+                aria-label="Filter jenis ujian"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
               >
-                <option value="">Semua Jenis</option>
+                <option value="">Semua jenis ujian</option>
                 {examTypes.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.label}
                   </option>
                 ))}
               </select>
-            </label>
-            <label className="field-block">
-              <span>Status Kegiatan</span>
               <select
+                className="uc-select"
+                aria-label="Filter status kegiatan"
                 value={stateFilter}
                 onChange={(e) => setStateFilter(e.target.value)}
               >
-                <option value="">Semua Status</option>
-                <option value="ARCHIVED">ARCHIVED</option>
-                <option value="COMPLETED">COMPLETED</option>
-                <option value="DRAFT">DRAFT</option>
+                <option value="">Semua status</option>
+                {(["ARCHIVED", "COMPLETED", "DRAFT"] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {examStateLabel(s)}
+                  </option>
+                ))}
               </select>
-            </label>
+            </div>
           </div>
-
           <DataTable
             data={items}
             columns={browserColumns}
             searchPlaceholder="Cari judul atau semester..."
+            emptyTitle="Belum ada kegiatan"
+            emptyDescription="Kegiatan yang selesai dapat diarsipkan dari sini."
             getCellAlign={(id) =>
-              id === "package_count" || id === "state" ? "center" : "left"
+              id === "package_count"
+                ? "num"
+                : id === "state"
+                  ? "center"
+                  : id === "actions"
+                    ? "actions"
+                    : "left"
             }
           />
-        </div>
+        </section>
       ) : (
-        <div className="page-stack">
-          <div className="card-surface toolbar-row">
-            <label className="field-inline">
-              <span>Batas Umur Minimum (hari)</span>
+        <section className="uc-panel">
+          <div className="uc-panel-head">
+            <h2>Kandidat retensi</h2>
+            <div className="uc-filters">
+              <label className="uc-label" htmlFor="arc-min-age">
+                Umur minimum (hari)
+              </label>
               <input
+                id="arc-min-age"
+                className="uc-input"
                 type="number"
                 min={0}
                 value={minAgeDays}
-                onChange={(e) =>
-                  setMinAgeDays(Math.max(0, Number(e.target.value) || 0))
-                }
+                onChange={(e) => setMinAgeDays(Math.max(0, Number(e.target.value) || 0))}
               />
-            </label>
+            </div>
+          </div>
+          <div className="uc-toolbar">
             {retention?.last_good_backup ? (
               <StatusIndicator
                 tone="success"
-                label={`Backup Terakhir Terjaga: ${retention.last_good_backup.file_path}`}
+                label={`Backup retensi terakhir: ${retention.last_good_backup.file_path}`}
               />
             ) : (
               <StatusIndicator
                 tone="warning"
-                label="Belum ada backup retensi; backup otomatis dibuat sebelum penghapusan."
+                label="Belum ada backup retensi; backup dibuat otomatis sebelum penghapusan."
               />
             )}
           </div>
-
           <DataTable
             data={retention?.events ?? []}
             columns={retentionColumns}
-            searchPlaceholder="Cari kegiatan retensi..."
+            searchPlaceholder="Cari kegiatan..."
+            emptyTitle="Tidak ada kandidat retensi"
+            emptyDescription="Belum ada kegiatan yang melewati umur minimum."
             getCellAlign={(id) =>
-              id === "age_days" || id === "state" ? "center" : "left"
+              id === "age_days"
+                ? "num"
+                : id === "state" || id === "eligible"
+                  ? "center"
+                  : id === "actions"
+                    ? "actions"
+                    : "left"
             }
           />
-        </div>
+        </section>
       )}
 
       <CRUDModal
         open={showDetailModal && detail !== null}
-        title={detail ? `Detail Arsip: ${detail.exam.title}` : "Detail Arsip"}
+        title={detail ? `Detail arsip: ${detail.exam.title}` : "Detail arsip"}
         onClose={() => setShowDetailModal(false)}
         cancelLabel="Tutup"
       >
         {detail && (
-          <div className="page-stack">
-            <p>
-              <strong>Status:</strong> {detail.exam.state}{" "}
-              {detail.exam.is_archived ? "(Read-only terkunci)" : ""}
-            </p>
-            <p>
-              <strong>Periode:</strong> {detail.exam.starts_on} s.d.{" "}
-              {detail.exam.ends_on} ({detail.exam.year_label})
-            </p>
-            <div className="summary-grid">
-              <span>Peserta: {detail.counts.participants}</span>
-              <span>Ruang: {detail.counts.rooms}</span>
-              <span>Mapel: {detail.counts.subjects}</span>
-              <span>Dokumen: {detail.counts.documents}</span>
-              <span>LPJ: {detail.counts.lpj_versions}</span>
-              <span>Jurnal Keuangan: {detail.counts.ledger_entries}</span>
-            </div>
-            <div>
-              <h4>Paket ZIP Terdaftar ({detail.packages.length})</h4>
+          <div className="uc-stack">
+            <dl className="uc-kv is-flush">
+              <dt>Status</dt>
+              <dd>
+                {examStateLabel(detail.exam.state)}
+                {detail.exam.is_archived ? " · terkunci (hanya baca)" : ""}
+              </dd>
+              <dt>Periode</dt>
+              <dd>
+                {detail.exam.starts_on} s.d. {detail.exam.ends_on} (
+                {detail.exam.year_label})
+              </dd>
+              <dt>Peserta</dt>
+              <dd>{detail.counts.participants}</dd>
+              <dt>Ruang</dt>
+              <dd>{detail.counts.rooms}</dd>
+              <dt>Mata pelajaran</dt>
+              <dd>{detail.counts.subjects}</dd>
+              <dt>Dokumen</dt>
+              <dd>{detail.counts.documents}</dd>
+              <dt>Versi LPJ</dt>
+              <dd>{detail.counts.lpj_versions}</dd>
+              <dt>Jurnal keuangan</dt>
+              <dd>{detail.counts.ledger_entries}</dd>
+            </dl>
+            <div className="uc-stack is-tight">
+              <strong>Paket ZIP terdaftar ({detail.packages.length})</strong>
               {detail.packages.length === 0 ? (
-                <p>Belum ada paket arsip ZIP.</p>
+                <span className="uc-sub">Belum ada paket arsip ZIP.</span>
               ) : (
                 detail.packages.map((p) => (
-                  <div key={p.id} className="toolbar-row">
+                  <div key={p.id} className="uc-toolbar-row">
                     <span>
-                      {p.file_path} ({p.file_count} file)
+                      {p.file_path} ({p.file_count} berkas)
                     </span>
                     <Button
                       size="sm"
-                      variant="secondary"
                       onClick={() => void handleVerifyPackage(p.id)}
                     >
                       <ShieldCheck size={14} aria-hidden="true" />
-                      Verifikasi Hash
+                      Verifikasi hash
                     </Button>
                   </div>
                 ))
@@ -520,132 +560,111 @@ export function ArchivePage({ institutionId, onEventsChanged }: ArchivePageProps
 
       <CRUDModal
         open={showPackageModal && pkgTarget !== null}
-        title="Ekspor Paket Arsip ZIP"
+        title="Ekspor paket arsip ZIP"
         onClose={() => setShowPackageModal(false)}
         onSubmit={() => void handleExportPackage()}
-        submitLabel="Buat Paket ZIP"
+        submitLabel="Buat paket ZIP"
       >
-        <div className="page-stack">
+        <div className="uc-stack is-tight">
           <p>
             Kegiatan: <strong>{pkgTarget?.title}</strong>
           </p>
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={includeDocs}
-              onChange={(e) => setIncludeDocs(e.target.checked)}
-            />
-            <span>Sertakan file dokumen hasil generate</span>
-          </label>
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={includePii}
-              onChange={(e) => setIncludePii(e.target.checked)}
-            />
-            <span>Sertakan daftar identitas peserta/petugas (opsional)</span>
-          </label>
+          <CheckboxField
+            label="Sertakan berkas dokumen yang sudah dibuat"
+            checked={includeDocs}
+            onChange={(e) => setIncludeDocs(e.target.checked)}
+          />
+          <CheckboxField
+            label="Sertakan daftar identitas peserta dan petugas"
+            checked={includePii}
+            onChange={(e) => setIncludePii(e.target.checked)}
+          />
         </div>
       </CRUDModal>
 
       <CRUDModal
         open={dupTarget !== null}
-        title="Duplikasi Kebijakan ke Kegiatan Baru"
+        title="Duplikasi kebijakan ke kegiatan baru"
         onClose={() => setDupTarget(null)}
         onSubmit={() => void handleDuplicate()}
-        submitLabel="Duplikasi sebagai Draf"
+        submitLabel="Duplikasi sebagai draf"
       >
-        <div className="page-stack">
-          <p>
+        <div className="uc-stack">
+          <p className="uc-sub">
             Menyalin kebijakan, ruang, mapel, struktur panitia, kategori anggaran, dan
-            aturan honor tanpa menyalin data aktual/riwayat peserta.
+            aturan honor tanpa data peserta atau riwayat pelaksanaan.
           </p>
-          <label className="field-block">
-            <span>Judul Kegiatan Baru</span>
-            <input
-              value={dupTitle}
-              onChange={(e) => setDupTitle(e.target.value)}
+          <TextField
+            label="Judul kegiatan baru"
+            required
+            value={dupTitle}
+            onChange={(e) => setDupTitle(e.target.value)}
+          />
+          <SelectField
+            label="Tahun ajaran tujuan"
+            value={dupYearId}
+            onChange={(e) => setDupYearId(e.target.value)}
+            options={years.map((y) => ({ value: y.id, label: y.label }))}
+          />
+          <TextField
+            label="Semester"
+            value={dupSemester}
+            onChange={(e) => setDupSemester(e.target.value)}
+          />
+          <div className="uc-field-grid">
+            <DateField
+              label="Tanggal mulai"
+              value={dupStartsOn}
+              onChange={(e) => setDupStartsOn(e.target.value)}
             />
-          </label>
-          <label className="field-block">
-            <span>Tahun Ajaran Tujuan</span>
-            <select
-              value={dupYearId}
-              onChange={(e) => setDupYearId(e.target.value)}
-            >
-              {years.map((y) => (
-                <option key={y.id} value={y.id}>
-                  {y.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field-block">
-            <span>Semester</span>
-            <input
-              value={dupSemester}
-              onChange={(e) => setDupSemester(e.target.value)}
+            <DateField
+              label="Tanggal selesai"
+              value={dupEndsOn}
+              onChange={(e) => setDupEndsOn(e.target.value)}
             />
-          </label>
-          <div className="filter-grid">
-            <label className="field-block">
-              <span>Tanggal Mulai</span>
-              <input
-                type="date"
-                value={dupStartsOn}
-                onChange={(e) => setDupStartsOn(e.target.value)}
-              />
-            </label>
-            <label className="field-block">
-              <span>Tanggal Selesai</span>
-              <input
-                type="date"
-                value={dupEndsOn}
-                onChange={(e) => setDupEndsOn(e.target.value)}
-              />
-            </label>
           </div>
         </div>
       </CRUDModal>
 
       <CRUDModal
         open={purgePreview !== null}
-        title="Pratinjau Dampak &amp; Penghapusan Retensi"
+        title="Hapus permanen kegiatan"
         onClose={() => setPurgePreview(null)}
         onSubmit={purgePreview?.can_purge ? () => void handlePurge() : undefined}
-        submitLabel="Backup & Hapus Permanen"
+        submitLabel="Backup & hapus permanen"
       >
         {purgePreview && (
-          <div className="page-stack">
-            <p>
-              Kegiatan: <strong>{purgePreview.exam_title}</strong> (Total{" "}
-              {purgePreview.total_affected_rows} baris terdampak).
-            </p>
-            {purgePreview.blockers.length > 0 && (
-              <StatusIndicator
-                tone="destructive"
-                label={purgePreview.blockers.join(" ")}
-              />
-            )}
-            <label className="field-block">
-              <span>Pejabat / Operator Otorisasi</span>
-              <input
-                value={purgeAuthBy}
-                onChange={(e) => setPurgeAuthBy(e.target.value)}
-                placeholder="Nama pejabat yang mengotorisasi"
-              />
-            </label>
-            <label className="field-block">
-              <span>Ketik ulang judul kegiatan untuk konfirmasi</span>
-              <input
-                value={purgeConfirmTitle}
-                onChange={(e) => setPurgeConfirmTitle(e.target.value)}
-                placeholder={purgePreview.exam_title}
-              />
-            </label>
+          <div className="uc-stack">
+            <div className="uc-alert is-danger" role="alert">
+              <strong>{purgePreview.exam_title}</strong>
+              <span>
+                {purgePreview.total_affected_rows} baris data akan dihapus permanen.
+                Backup retensi dibuat otomatis sebelum penghapusan.
+              </span>
+              {purgePreview.blockers.length > 0 && (
+                <ul>
+                  {purgePreview.blockers.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <TextField
+              label="Pejabat atau operator yang mengotorisasi"
+              required
+              value={purgeAuthBy}
+              onChange={(e) => setPurgeAuthBy(e.target.value)}
+            />
+            <TextField
+              label="Ketik ulang judul kegiatan untuk konfirmasi"
+              required
+              value={purgeConfirmTitle}
+              onChange={(e) => setPurgeConfirmTitle(e.target.value)}
+              placeholder={purgePreview.exam_title}
+            />
           </div>
         )}
       </CRUDModal>
-    </div>
+    </>
   );
 }

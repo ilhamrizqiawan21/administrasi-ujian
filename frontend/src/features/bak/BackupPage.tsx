@@ -8,10 +8,13 @@ import {
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "../../components/shared/DataTable";
+import { PageActions } from "../../components/shared/PageActions";
 import { Button, IconButton, TabButton } from "../../components/ui/Button";
 import { StatusIndicator, useToast } from "../../components/ui/Feedback";
-import { CRUDModal } from "../../components/ui/Modal";
+import { CheckboxField, TextField } from "../../components/ui/FormFields";
+import { ConfirmDialog, CRUDModal } from "../../components/ui/Modal";
 import { invokeBridge } from "../../lib/bridge";
+import { backupKindLabel } from "../../lib/labels";
 import type {
   BackupRecordItem,
   BackupScheduleItem,
@@ -39,6 +42,8 @@ export function BackupPage({ institutionId, onRestored }: BackupPageProps) {
     null,
   );
   const [manualPath, setManualPath] = useState("");
+  const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   // Schedule
   const [schedule, setSchedule] = useState<BackupScheduleItem | null>(null);
@@ -151,20 +156,22 @@ export function BackupPage({ institutionId, onRestored }: BackupPageProps) {
 
   const handleApplyRestore = async () => {
     if (!restorePreview) return;
+    setRestoring(true);
     try {
       await invokeBridge("bak.restore.apply", {
         institution_id: institutionId,
         file_path: restorePreview.file_path,
       });
-      pushToast(
-        "Restore berhasil diterapkan dengan backup pra-restore otomatis.",
-        "success",
-      );
+      pushToast("Data berhasil dipulihkan. Backup pengaman sudah dibuat.", "success");
+      setRestoreConfirmOpen(false);
       setRestorePreview(null);
       await loadBackups();
       onRestored?.();
     } catch (err) {
-      pushToast(getErrMsg(err, "Gagal menerapkan restore."), "error");
+      setRestoreConfirmOpen(false);
+      pushToast(getErrMsg(err, "Gagal memulihkan data."), "error");
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -222,8 +229,12 @@ export function BackupPage({ institutionId, onRestored }: BackupPageProps) {
 
   const columns = useMemo<ColumnDef<BackupRecordItem>[]>(
     () => [
-      { accessorKey: "file_path", header: "File Backup" },
-      { accessorKey: "kind", header: "Jenis" },
+      { accessorKey: "file_path", header: "Berkas backup" },
+      {
+        accessorKey: "kind",
+        header: "Jenis",
+        cell: ({ row }) => backupKindLabel(row.original.kind),
+      },
       {
         accessorKey: "byte_size",
         header: "Ukuran",
@@ -237,7 +248,7 @@ export function BackupPage({ institutionId, onRestored }: BackupPageProps) {
         cell: ({ row }) => (
           <StatusIndicator
             tone={row.original.status === "valid" ? "success" : "destructive"}
-            label={row.original.status}
+            label={row.original.status === "valid" ? "Valid" : "Rusak"}
           />
         ),
       },
@@ -245,14 +256,14 @@ export function BackupPage({ institutionId, onRestored }: BackupPageProps) {
         id: "actions",
         header: "Aksi",
         cell: ({ row }) => (
-          <div className="row-actions-group">
+          <div className="uc-actions">
             <IconButton
-              label="Verifikasi checksum & integritas"
+              label="Verifikasi checksum dan integritas"
               icon={<ShieldCheck size={16} aria-hidden="true" />}
               onClick={() => void handleVerify(row.original.id)}
             />
             <IconButton
-              label="Wizard Restore dari backup ini"
+              label="Pulihkan dari backup ini"
               icon={<ArchiveRestore size={16} aria-hidden="true" />}
               onClick={() => void handlePreviewRestore(row.original.file_path)}
             />
@@ -264,177 +275,234 @@ export function BackupPage({ institutionId, onRestored }: BackupPageProps) {
   );
 
   return (
-    <div className="page-stack">
-      <div className="card-surface toolbar-row">
+    <>
+      {tab === "backups" && (
+        <PageActions>
+          <Button variant="primary" onClick={() => void handleCreateBackup()}>
+            <DatabaseBackup size={16} aria-hidden="true" />
+            Buat backup sekarang
+          </Button>
+        </PageActions>
+      )}
+
+      <div className="uc-toolbar-row">
         <div className="uc-tabs" role="tablist" aria-label="Bagian backup">
-          <TabButton
-            selected={tab === "backups"}
-            onClick={() => setTab("backups")}
-          >
-            1. Backup &amp; Restore Wizard
+          <TabButton selected={tab === "backups"} onClick={() => setTab("backups")}>
+            Backup &amp; pemulihan
           </TabButton>
-          <TabButton
-            selected={tab === "schedule"}
-            onClick={() => setTab("schedule")}
-          >
-            2. Jadwal &amp; Retensi
+          <TabButton selected={tab === "schedule"} onClick={() => setTab("schedule")}>
+            Jadwal &amp; retensi
           </TabButton>
-          <TabButton
-            selected={tab === "recovery"}
-            onClick={() => setTab("recovery")}
-          >
-            3. Diagnostik &amp; Pemulihan
+          <TabButton selected={tab === "recovery"} onClick={() => setTab("recovery")}>
+            Diagnostik
           </TabButton>
         </div>
-        {loading && <StatusIndicator tone="neutral" label="Memuat data..." />}
+        {loading && <StatusIndicator tone="neutral" label="Memuat..." />}
       </div>
 
       {tab === "backups" && (
-        <div className="page-stack">
-          <div className="card-surface toolbar-row">
-            <Button variant="primary" onClick={() => void handleCreateBackup()}>
-              <DatabaseBackup size={16} aria-hidden="true" />
-              Buat Backup Sekarang
-            </Button>
-            <div className="toolbar-row">
-              <input
-                value={manualPath}
-                onChange={(e) => setManualPath(e.target.value)}
-                placeholder="Path ZIP backup (mis. backups/...)"
-              />
-              <Button
-                variant="secondary"
-                disabled={!manualPath.trim()}
-                onClick={() => void handlePreviewRestore(manualPath.trim())}
-              >
-                Pratinjau Restore
-              </Button>
+        <>
+          <section className="uc-panel">
+            <div className="uc-panel-head">
+              <h2>Daftar backup</h2>
             </div>
-          </div>
+            <DataTable
+              data={backups}
+              columns={columns}
+              searchPlaceholder="Cari berkas atau jenis backup..."
+              emptyTitle="Belum ada backup"
+              emptyDescription="Buat backup pertama sebelum mengubah data penting."
+              getCellAlign={(id) =>
+                id === "byte_size"
+                  ? "num"
+                  : id === "status"
+                    ? "center"
+                    : id === "actions"
+                      ? "actions"
+                      : "left"
+              }
+            />
+          </section>
 
-          <DataTable
-            data={backups}
-            columns={columns}
-            searchPlaceholder="Cari file atau jenis backup..."
-            getCellAlign={(id) =>
-              id === "status" || id === "byte_size" ? "center" : "left"
-            }
-          />
-        </div>
+          <section className="uc-panel">
+            <div className="uc-panel-head">
+              <h2>Pulihkan dari berkas lain</h2>
+            </div>
+            <div className="uc-panel-body">
+              <form
+                className="uc-filters"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (manualPath.trim()) void handlePreviewRestore(manualPath.trim());
+                }}
+              >
+                <TextField
+                  label="Path ZIP di dalam folder workspace"
+                  hint="Salin berkas backup ke folder backups/ lalu tulis path-nya, misalnya backups/nama.zip."
+                  value={manualPath}
+                  onChange={(e) => setManualPath(e.target.value)}
+                />
+                <Button type="submit" disabled={!manualPath.trim()}>
+                  <ArchiveRestore size={16} aria-hidden="true" />
+                  Periksa backup
+                </Button>
+              </form>
+            </div>
+          </section>
+        </>
       )}
 
       {tab === "schedule" && (
-        <div className="card-surface page-stack">
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={autoStartup}
-              onChange={(e) => setAutoStartup(e.target.checked)}
-            />
-            <span>Backup otomatis saat aplikasi dibuka</span>
-          </label>
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={autoClose}
-              onChange={(e) => setAutoClose(e.target.checked)}
-            />
-            <span>Backup otomatis saat aplikasi ditutup</span>
-          </label>
-          <label className="field-block">
-            <span>Jumlah salinan backup valid yang dipertahankan</span>
-            <input
-              type="number"
-              min={1}
-              max={365}
-              value={retentionCount}
-              onChange={(e) =>
-                setRetentionCount(Math.max(1, Number(e.target.value) || 1))
-              }
-            />
-          </label>
-          {schedule?.last_status === "failed" && (
-            <StatusIndicator
-              tone="destructive"
-              label={`Backup terakhir gagal: ${schedule.last_error}`}
-            />
-          )}
-          <div className="toolbar-row">
-            <Button variant="primary" onClick={() => void handleSaveSchedule()}>
-              Simpan Jadwal
-            </Button>
-            <Button variant="secondary" onClick={() => void handleRunScheduled()}>
-              <RefreshCw size={14} aria-hidden="true" />
-              Jalankan Backup Terjadwal
-            </Button>
+        <section className="uc-panel">
+          <div className="uc-panel-head">
+            <h2>Backup otomatis</h2>
+            <div className="uc-actions">
+              <Button size="sm" onClick={() => void handleRunScheduled()}>
+                <RefreshCw size={14} aria-hidden="true" />
+                Jalankan sekarang
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => void handleSaveSchedule()}
+              >
+                Simpan jadwal
+              </Button>
+            </div>
           </div>
-        </div>
+          <div className="uc-panel-body uc-stack">
+            <div className="uc-stack is-tight">
+              <CheckboxField
+                label="Backup otomatis saat aplikasi dibuka"
+                checked={autoStartup}
+                onChange={(e) => setAutoStartup(e.target.checked)}
+              />
+              <CheckboxField
+                label="Backup otomatis saat aplikasi ditutup"
+                checked={autoClose}
+                onChange={(e) => setAutoClose(e.target.checked)}
+              />
+            </div>
+            <div className="uc-field-grid">
+              <TextField
+                label="Jumlah backup otomatis yang disimpan"
+                hint="Backup manual dan backup pengaman tidak ikut dihapus."
+                type="number"
+                min={1}
+                max={365}
+                value={retentionCount}
+                onChange={(e) =>
+                  setRetentionCount(Math.max(1, Number(e.target.value) || 1))
+                }
+              />
+            </div>
+            {schedule?.last_status === "failed" && (
+              <div className="uc-alert is-danger" role="alert">
+                <strong>Backup otomatis terakhir gagal</strong>
+                <span>{schedule.last_error}</span>
+              </div>
+            )}
+          </div>
+        </section>
       )}
 
       {tab === "recovery" && diag && (
-        <div className="card-surface page-stack">
-          <div className="toolbar-row">
+        <section className="uc-panel">
+          <div className="uc-panel-head">
             <StatusIndicator
               tone={diag.healthy ? "success" : "warning"}
-              label={
-                diag.healthy
-                  ? "Workspace Sehat"
-                  : "Perlu Pembersihan / Pemulihan"
-              }
+              label={diag.healthy ? "Workspace sehat" : "Perlu pembersihan"}
             />
-            <Button variant="primary" onClick={() => void handleRepair()}>
+            <Button variant="primary" size="sm" onClick={() => void handleRepair()}>
               <Wrench size={14} aria-hidden="true" />
-              Bersihkan Job Terhenti &amp; File Sementara
+              Bersihkan pekerjaan terhenti &amp; berkas sementara
             </Button>
           </div>
-          <div className="summary-grid">
-            <span>Integritas SQLite: {diag.integrity_ok ? "OK" : "Gagal"}</span>
-            <span>Foreign Keys: {diag.foreign_keys_ok ? "OK" : "Gagal"}</span>
-            <span>Job Terhenti: {diag.interrupted_jobs.length}</span>
-            <span>File Sementara: {diag.temp_files.length}</span>
+          <div className="uc-panel-body uc-stack">
+            <dl className="uc-kv is-flush">
+              <dt>Integritas database</dt>
+              <dd>{diag.integrity_ok ? "Baik" : "Gagal"}</dd>
+              <dt>Relasi data (foreign key)</dt>
+              <dd>{diag.foreign_keys_ok ? "Baik" : "Gagal"}</dd>
+              <dt>Pekerjaan terhenti</dt>
+              <dd>{diag.interrupted_jobs.length}</dd>
+              <dt>Berkas sementara</dt>
+              <dd>{diag.temp_files.length}</dd>
+            </dl>
+            {diag.guidance.length > 0 && (
+              <div className="uc-alert">
+                <strong>Panduan pemulihan</strong>
+                <ul>
+                  {diag.guidance.map((g, idx) => (
+                    <li key={idx}>{g}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-          <div>
-            <h4>Panduan Pemulihan</h4>
-            <ul>
-              {diag.guidance.map((g, idx) => (
-                <li key={idx}>{g}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        </section>
       )}
 
       <CRUDModal
-        open={restorePreview !== null}
-        title="Wizard Restore Backup"
+        open={restorePreview !== null && !restoreConfirmOpen}
+        title="Pratinjau restore"
         onClose={() => setRestorePreview(null)}
         onSubmit={
-          restorePreview?.can_restore ? () => void handleApplyRestore() : undefined
+          restorePreview?.can_restore ? () => setRestoreConfirmOpen(true) : undefined
         }
-        submitLabel="Backup Saat Ini &amp; Terapkan Restore"
+        submitLabel="Lanjutkan restore"
       >
         {restorePreview && (
-          <div className="page-stack">
-            <p>
-              File: <strong>{restorePreview.file_path}</strong>
-            </p>
-            <StatusIndicator
-              tone={restorePreview.can_restore ? "success" : "destructive"}
-              label={
-                restorePreview.can_restore
-                  ? "Validasi hash, path, dan integritas SQLite lulus"
-                  : restorePreview.errors.join("; ")
-              }
-            />
-            <div className="summary-grid">
-              <span>Lembaga: {restorePreview.counts.institutions ?? 0}</span>
-              <span>Siswa: {restorePreview.counts.students ?? 0}</span>
-              <span>Pegawai: {restorePreview.counts.staff ?? 0}</span>
-              <span>Kegiatan: {restorePreview.counts.exams ?? 0}</span>
-            </div>
+          <div className="uc-stack">
+            <dl className="uc-kv is-flush">
+              <dt>Berkas</dt>
+              <dd>{restorePreview.file_path}</dd>
+              <dt>Lembaga</dt>
+              <dd>{restorePreview.counts.institutions ?? 0}</dd>
+              <dt>Siswa</dt>
+              <dd>{restorePreview.counts.students ?? 0}</dd>
+              <dt>Guru &amp; staf</dt>
+              <dd>{restorePreview.counts.staff ?? 0}</dd>
+              <dt>Kegiatan</dt>
+              <dd>{restorePreview.counts.exams ?? 0}</dd>
+            </dl>
+            {restorePreview.can_restore ? (
+              <StatusIndicator
+                tone="success"
+                label="Checksum, path, dan integritas database lulus"
+              />
+            ) : (
+              <div className="uc-alert is-danger" role="alert">
+                <strong>Backup tidak dapat dipulihkan</strong>
+                <ul>
+                  {restorePreview.errors.map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {restorePreview.can_restore && restorePreview.needs_migration && (
+              <div className="uc-alert is-warning" role="status">
+                <strong>Backup dari versi aplikasi lama</strong>
+                <span>
+                  Struktur datanya akan diperbarui otomatis ke versi aplikasi ini saat
+                  dipulihkan.
+                </span>
+              </div>
+            )}
           </div>
         )}
       </CRUDModal>
-    </div>
+
+      <ConfirmDialog
+        open={restoreConfirmOpen}
+        title="Pulihkan data dari backup?"
+        impactMessage="Seluruh data di workspace ini (semua lembaga) akan diganti dengan isi backup. Backup pengaman dari kondisi saat ini dibuat otomatis lebih dulu, dan bila pemulihan gagal data dikembalikan seperti semula."
+        confirmLabel="Ganti data & pulihkan"
+        loading={restoring}
+        onConfirm={() => void handleApplyRestore()}
+        onCancel={() => setRestoreConfirmOpen(false)}
+      />
+    </>
   );
 }

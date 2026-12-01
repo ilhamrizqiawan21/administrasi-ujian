@@ -47,10 +47,12 @@
   width: 40px;
   height: 40px;
   margin: 0 auto 10px calc(50% - 24px);
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--accent-foreground);
   flex: none;
+}
+.uc-rail-logo img {
+  display: block;
+  width: 40px;
+  height: 40px;
 }
 .uc-rail-sp {
   flex: 1;

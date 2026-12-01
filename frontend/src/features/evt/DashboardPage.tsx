@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { LoadingSkeleton, StatePanel } from "../../components/ui/Feedback";
-import { TimeAxis, type TimeBlock } from "../../components/shared/TimeAxis";
+import { TimeAxis, toMinutes, type TimeBlock } from "../../components/shared/TimeAxis";
 import { shortDate } from "../../components/shared/EventStrip";
 import { invokeBridge } from "../../lib/bridge";
 import type { DocCatalog } from "../doc/types";
@@ -159,49 +159,82 @@ export function levelCategory(label: string, index: number): number {
   return [2, 4, 5][index % 3];
 }
 
-/** Next exam day on or after today with its sessions laid out per group lane. */
+/** Grade prefix of a class/group label ("8B" -> "8", "IX A" -> "IX"). */
+function gradeOf(label: string): string {
+  const m = label.trim().match(/^(\d+|[IVX]+)/i);
+  return m ? m[1].toUpperCase() : label;
+}
+
+/**
+ * Next exam day on or after today. Classes taking the same subject in the
+ * same session share one card ("Matematika · 7A, 7B · 2 ruang"); cards only
+ * sit side by side when their times overlap, so a day with many classes
+ * stays readable in the narrow agenda column.
+ */
 export function buildAgenda(plan: PlanDetail | null, today: string) {
   if (!plan || plan.sessions.length === 0) return null;
   const dates = [...new Set(plan.sessions.map((s) => s.local_date))].sort();
   const day = dates.find((d) => d >= today);
   if (!day) return null;
-  const sessions = plan.sessions.filter((s) => s.local_date === day);
+  const sessions = plan.sessions
+    .filter((s) => s.local_date === day)
+    .sort((a, b) => a.start_local.localeCompare(b.start_local));
   const reqById = new Map(plan.requirements.map((r) => [r.id, r]));
-  const groups = [...new Set(plan.requirements.map((r) => r.group_label))].sort();
-  const blocks: TimeBlock[] = [];
+
+  type Item = Omit<TimeBlock, "lane">;
+  const items: Item[] = [];
   for (const s of sessions) {
-    const bySubjectGroup = new Map<string, Set<string>>();
+    const bySubject = new Map<string, { groups: Set<string>; rooms: Set<string> }>();
     for (const p of plan.papers.filter((x) => x.session_id === s.id)) {
       const req = reqById.get(p.requirement_id);
       if (!req) continue;
-      const key = `${req.group_label}|${req.subject_name}`;
-      if (!bySubjectGroup.has(key)) bySubjectGroup.set(key, new Set());
-      bySubjectGroup.get(key)?.add(p.exam_room_id);
+      const entry = bySubject.get(req.subject_name) ?? {
+        groups: new Set<string>(),
+        rooms: new Set<string>(),
+      };
+      entry.groups.add(req.group_label);
+      entry.rooms.add(p.exam_room_id);
+      bySubject.set(req.subject_name, entry);
     }
-    for (const [key, rooms] of bySubjectGroup) {
-      const [group, subject] = key.split("|");
-      const lane = groups.indexOf(group);
-      blocks.push({
-        id: `${s.id}-${key}`,
-        lane,
+    for (const [subject, { groups, rooms }] of [...bySubject].sort((a, b) =>
+      a[0].localeCompare(b[0], "id"),
+    )) {
+      const labels = [...groups].sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+      const grades = new Set(labels.map(gradeOf));
+      items.push({
+        id: `${s.id}-${subject}`,
         start: s.start_local,
         end: s.end_local,
         title: subject,
-        sub: `${rooms.size} ruang`,
-        category: levelCategory(group, lane),
+        sub: `${labels.join(", ")} · ${rooms.size} ruang`,
+        // Category colour only when the card is a single grade (rule 11).
+        category: grades.size === 1 ? levelCategory(labels[0], 0) : undefined,
+        accent: grades.size > 1,
       });
     }
-    if (bySubjectGroup.size === 0) {
-      blocks.push({
+    if (bySubject.size === 0) {
+      items.push({
         id: s.id,
-        lane: 0,
         start: s.start_local,
         end: s.end_local,
         title: `${s.label} · mapel belum ditempatkan`,
       });
     }
   }
-  return { day, groups: groups.length ? groups : ["Sesi"], blocks };
+
+  // Interval packing: first lane whose previous card has ended.
+  const laneEnds: number[] = [];
+  const blocks: TimeBlock[] = items.map((it) => {
+    const start = toMinutes(it.start);
+    let lane = laneEnds.findIndex((end) => end <= start);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(0);
+    }
+    laneEnds[lane] = toMinutes(it.end);
+    return { ...it, lane };
+  });
+  return { day, laneCount: Math.max(1, laneEnds.length), blocks };
 }
 
 function LedgerCell({
@@ -418,15 +451,7 @@ export function DashboardPage({
             {agenda ? (
               <TimeAxis
                 ariaLabel={`Agenda ${longDate(agenda.day)}`}
-                lanes={agenda.groups.map((g, i) => (
-                  <span
-                    key={g}
-                    className="uc-tagc"
-                    style={{ ["--cat" as string]: `var(--chart-${levelCategory(g, i)})` }}
-                  >
-                    {g}
-                  </span>
-                ))}
+                lanes={Array.from({ length: agenda.laneCount }, () => null)}
                 blocks={agenda.blocks.map((b) => ({ ...b, onClick: () => onNavigate("/timetable") }))}
               />
             ) : (

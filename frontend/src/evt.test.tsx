@@ -60,11 +60,14 @@ describe("EVT-01..EVT-07 Dashboard & Exam Workspace UI", () => {
       screen.getByText("Penanda tangan Kepala Sekolah/Madrasah belum diisi.")
     ).toBeInTheDocument();
     expect(screen.getByText("3 perlu tindakan")).toBeInTheDocument();
-    // agenda: today's sessions laid out per group lane
+    // agenda: one card per subject per session, listing its classes
     expect(screen.getByText(/Hari ini · Senin, 30 Nov/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Bahasa Indonesia, 07\.30–09\.00, 1 ruang/ })
+      screen.getByRole("button", {
+        name: /Bahasa Indonesia, 07\.30–09\.00, [^,]+ · 1 ruang/,
+      })
     ).toBeInTheDocument();
-    expect(screen.getAllByText("PPKn")).toHaveLength(2);
+    // two classes taking PPKn in the same session share a single card
+    expect(screen.getAllByText("PPKn")).toHaveLength(1);
   });
 });

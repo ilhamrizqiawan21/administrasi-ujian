@@ -9,6 +9,8 @@ export interface TimeBlock {
   sub?: string;
   /** chart token index 1..6 for category colour; omit for neutral */
   category?: number;
+  /** Use the primary colour (e.g. a card spanning several categories). */
+  accent?: boolean;
   locked?: boolean;
   conflict?: boolean;
   onClick?: () => void;
@@ -56,14 +58,17 @@ export function TimeAxis({
   for (let m = s; m <= e; m += 30) marks.push(m);
   const n = Math.max(1, lanes.length);
   const laneStyle: CSSProperties = { gridTemplateColumns: `repeat(${n}, 1fr)` };
+  const hasLaneLabels = lanes.some((l) => l !== null && l !== undefined && l !== false);
 
   return (
     <div className="uc-tl-wrap" role="group" aria-label={ariaLabel}>
-      <div className={`uc-lanehd${showAxis ? "" : " no-axis"}`} style={laneStyle}>
-        {lanes.map((l, i) => (
-          <span key={i}>{l}</span>
-        ))}
-      </div>
+      {hasLaneLabels && (
+        <div className={`uc-lanehd${showAxis ? "" : " no-axis"}`} style={laneStyle}>
+          {lanes.map((l, i) => (
+            <span key={i}>{l}</span>
+          ))}
+        </div>
+      )}
       <div className={`uc-tl${showAxis ? "" : " no-axis"}`}>
         {showAxis && (
         <div className="uc-tl-axis" style={{ height }}>
@@ -97,7 +102,11 @@ export function TimeAxis({
               height: h - 2,
               left: `calc(${(b.lane / n) * 100}% + 3px)`,
               width: `calc(${100 / n}% - 6px)`,
-              ...(b.category ? { ["--cat" as string]: `var(--chart-${b.category})` } : {}),
+              ...(b.category
+                ? { ["--cat" as string]: `var(--chart-${b.category})` }
+                : b.accent
+                  ? { ["--cat" as string]: "var(--primary)" }
+                  : {}),
             };
             const cls = `uc-ev${b.locked ? " is-lock" : ""}${b.conflict ? " is-conf" : ""}`;
             const label = `${b.conflict ? "Konflik: " : ""}${b.title}, ${fmtClock(b.start)}–${fmtClock(b.end)}${b.sub ? `, ${b.sub}` : ""}`;
@@ -107,9 +116,10 @@ export function TimeAxis({
                 {h > 34 && (
                   <small>
                     {fmtClock(b.start)}–{fmtClock(b.end)}
-                    {b.sub ? ` · ${b.sub}` : ""}
+                    {b.sub && h <= 52 ? ` · ${b.sub}` : ""}
                   </small>
                 )}
+                {b.sub && h > 52 && <small>{b.sub}</small>}
               </>
             );
             return b.onClick ? (

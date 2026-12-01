@@ -27,6 +27,10 @@ export interface RestorePreviewResult {
   can_restore: boolean;
   errors: string[];
   counts: Record<string, number>;
+  /** Alembic revision of the backup database (BAK hardening). */
+  schema_revision?: string;
+  /** True when the backup comes from an older schema and will be migrated. */
+  needs_migration?: boolean;
 }
 
 export interface RecoveryDiagnostics {

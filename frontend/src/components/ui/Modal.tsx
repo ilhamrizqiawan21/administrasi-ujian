@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { AlertTriangle, X } from "lucide-react";
@@ -39,6 +40,20 @@ export function CRUDModal({
   const titleId = useId();
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  // Latest props for the key handler, so the focus lifecycle below runs only
+  // when the modal opens/closes (not on every parent re-render, which used to
+  // pull focus back to the first field while typing).
+  const latestRef = useRef({ submitting, isDirty, onClose, discardOpen });
+  useEffect(() => {
+    latestRef.current = { submitting, isDirty, onClose, discardOpen };
+  });
+
+  function requestClose() {
+    if (submitting) return;
+    if (isDirty) setDiscardOpen(true);
+    else onClose();
+  }
 
   useEffect(() => {
     if (!open) {
@@ -52,13 +67,15 @@ export function CRUDModal({
     }
 
     function handleKeyDown(e: KeyboardEvent) {
+      const latest = latestRef.current;
+      if (latest.discardOpen) {
+        return; // the discard confirmation owns the keyboard
+      }
       if (e.key === "Escape") {
         e.preventDefault();
-        if (!submitting) {
-          if (!isDirty || window.confirm("Buang perubahan yang belum disimpan?")) {
-            onClose();
-          }
-        }
+        if (latest.submitting) return;
+        if (latest.isDirty) setDiscardOpen(true);
+        else latest.onClose();
         return;
       }
       if (e.key === "Tab" && modalRef.current) {
@@ -83,7 +100,7 @@ export function CRUDModal({
       document.removeEventListener("keydown", handleKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, submitting, isDirty, onClose]);
+  }, [open]);
 
   if (!open) {
     return null;
@@ -104,12 +121,12 @@ export function CRUDModal({
             label="Tutup dialog"
             icon={<X size={16} aria-hidden="true" />}
             disabled={submitting}
-            onClick={onClose}
+            onClick={requestClose}
           />
         </div>
         <div className="uc-modal-body">{children}</div>
         <div className="uc-modal-foot">
-          <Button variant="neutral" disabled={submitting} onClick={onClose}>
+          <Button variant="neutral" disabled={submitting} onClick={requestClose}>
             {cancelLabel}
           </Button>
           {onSubmit && (
@@ -119,6 +136,18 @@ export function CRUDModal({
           )}
         </div>
       </div>
+      <ConfirmDialog
+        open={discardOpen}
+        title="Buang perubahan?"
+        impactMessage="Isian di formulir ini belum disimpan dan akan hilang."
+        confirmLabel="Buang perubahan"
+        cancelLabel="Lanjutkan mengisi"
+        onConfirm={() => {
+          setDiscardOpen(false);
+          onClose();
+        }}
+        onCancel={() => setDiscardOpen(false)}
+      />
     </div>
   );
 }

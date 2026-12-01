@@ -19,14 +19,14 @@ describe("BAK-01..BAK-04 BackupPage", () => {
       expect(screen.getByText("backups/backup_manual_1.zip")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText("2. Jadwal & Retensi"));
+    fireEvent.click(screen.getByText("Jadwal & retensi"));
     await waitFor(() => {
-      expect(screen.getByText("Simpan Jadwal")).toBeInTheDocument();
+      expect(screen.getByText("Simpan jadwal")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText("3. Diagnostik & Pemulihan"));
+    fireEvent.click(screen.getByText("Diagnostik"));
     await waitFor(() => {
-      expect(screen.getByText("Workspace Sehat")).toBeInTheDocument();
+      expect(screen.getByText("Workspace sehat")).toBeInTheDocument();
     });
   });
 });

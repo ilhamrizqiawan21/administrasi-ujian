@@ -18,6 +18,8 @@ import {
   type StageDef,
   type StageId,
 } from "../../lib/navigation";
+import appLogo from "../../assets/logo.svg";
+import { ConfirmDialog } from "../ui/Modal";
 import { Breadcrumb } from "./Breadcrumb";
 import { PAGE_ACTIONS_ID } from "./PageActions";
 
@@ -127,25 +129,37 @@ export function AppShell({
     });
   }
 
-  function safeNavigate(route: string) {
-    if (
-      hasUnsavedChanges &&
-      !window.confirm("Ada perubahan belum disimpan. Lanjutkan pindah halaman?")
-    ) {
-      return;
-    }
+  const [pendingLeave, setPendingLeave] = useState<
+    { kind: "route" | "event"; target: string } | null
+  >(null);
+
+  function navigateNow(route: string) {
     setDrawerOpen(false);
     onNavigate(route);
   }
 
+  function safeNavigate(route: string) {
+    if (hasUnsavedChanges) {
+      setPendingLeave({ kind: "route", target: route });
+      return;
+    }
+    navigateNow(route);
+  }
+
   function handleEventChange(nextId: string) {
-    if (
-      hasUnsavedChanges &&
-      !window.confirm("Ada perubahan belum disimpan. Lanjutkan ganti kegiatan?")
-    ) {
+    if (hasUnsavedChanges) {
+      setPendingLeave({ kind: "event", target: nextId });
       return;
     }
     onChangeEvent(nextId);
+  }
+
+  function confirmLeave() {
+    const pending = pendingLeave;
+    setPendingLeave(null);
+    if (!pending) return;
+    if (pending.kind === "route") navigateNow(pending.target);
+    else onChangeEvent(pending.target);
   }
 
   const mainStages = STAGES.filter((s) => s.id !== "sistem");
@@ -205,8 +219,8 @@ export function AppShell({
       />
       <aside className="uc-sb" aria-label="Navigasi utama">
         <nav className="uc-rail" aria-label="Tahap kegiatan">
-          <div className="uc-rail-logo" aria-hidden="true">
-            <ClipboardCheck size={20} strokeWidth={1.75} />
+          <div className="uc-rail-logo">
+            <img src={appLogo} alt="Ujian Cerdas" width={40} height={40} />
           </div>
           {mainStages.map(renderStage)}
           <div className="uc-rail-sp" />
@@ -326,6 +340,19 @@ export function AppShell({
           </div>
         </main>
       </div>
+      <ConfirmDialog
+        open={pendingLeave !== null}
+        title="Buang perubahan yang belum disimpan?"
+        impactMessage={
+          pendingLeave?.kind === "event"
+            ? "Perubahan di halaman ini belum disimpan dan akan hilang jika Anda berganti kegiatan."
+            : "Perubahan di halaman ini belum disimpan dan akan hilang jika Anda pindah halaman."
+        }
+        confirmLabel="Buang perubahan"
+        cancelLabel="Tetap di sini"
+        onConfirm={confirmLeave}
+        onCancel={() => setPendingLeave(null)}
+      />
     </div>
   );
 }

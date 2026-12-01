@@ -186,4 +186,49 @@ describe("UI-01..UI-12 Design System & Shared Components", () => {
     fireEvent.keyDown(screen.getByRole("tab", { name: "C" }), { key: "ArrowRight" });
     expect(screen.getByRole("tab", { name: "A" })).toHaveAttribute("aria-selected", "true");
   });
+
+  it("keeps focus on the edited field when the parent re-renders", () => {
+    function Form() {
+      const [a, setA] = useState("");
+      const [b, setB] = useState("");
+      return (
+        <CRUDModal
+          open
+          title="Ubah"
+          onClose={() => {}}
+          onSubmit={() => {}}
+          isDirty={Boolean(a || b)}
+        >
+          <input aria-label="Pertama" value={a} onChange={(e) => setA(e.target.value)} />
+          <input aria-label="Kedua" value={b} onChange={(e) => setB(e.target.value)} />
+        </CRUDModal>
+      );
+    }
+    render(<Form />);
+    const second = screen.getByLabelText("Kedua");
+    second.focus();
+    fireEvent.change(second, { target: { value: "x" } });
+    fireEvent.change(second, { target: { value: "xy" } });
+    expect(second).toHaveFocus();
+  });
+
+  it("confirms discarding a dirty CRUDModal with the shared dialog", () => {
+    const nativeConfirm = vi.spyOn(window, "confirm");
+    const onClose = vi.fn();
+    render(
+      <CRUDModal open title="Ubah" onClose={onClose} onSubmit={() => {}} isDirty>
+        <input aria-label="Nama" />
+      </CRUDModal>
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Lanjutkan mengisi" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Buang perubahan" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(nativeConfirm).not.toHaveBeenCalled();
+    nativeConfirm.mockRestore();
+  });
 });
