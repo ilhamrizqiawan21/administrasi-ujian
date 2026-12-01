@@ -224,7 +224,7 @@ Subtask turunan dari backlog utama; jangan dihitung sebagai fitur independen. Se
 - [ ] Acceptance test: Restore korup gagal tanpa data loss; backup mencakup DB+assets; open/export tetap tersedia saat lisensi invalid.
 - [ ] Review visual dan keyboard menggunakan [referensi](../design/screenshots/19-backup.png); lampirkan screenshot hasil implementasi pada PR.
 
-## UIX-38 [P1] LocalLicenseDialog — induk LIC-01
+## UIX-38 [P1] LocalLicenseDialog — induk LIC-03 — DEFERRED (ADR-008, v1 freeware)
 - [ ] Implementasi: Impor file lisensi offline, lembaga, versi hak pakai, penjelasan expired/invalid.
 - [ ] Integrasi: Public key embedded; private key tidak masuk repo/bundle; no hard hardware binding.
 - [ ] Acceptance test: Invalid signature tidak memberi akses write; read/export/backup tetap berjalan; tidak ada telemetry.

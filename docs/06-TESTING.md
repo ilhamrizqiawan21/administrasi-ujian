@@ -26,7 +26,7 @@ Every task: acceptance criteria, unit/integration tests where applicable, UI sta
 | U11 | Clean offline Windows machine | Install, run, export, restart, uninstall retains data |
 | U12 | 1366×768 at 100/125/150% DPI | No hidden critical controls; keyboard complete |
 | U13 | Brand with low contrast | Reject/adjust tokens; both themes readable |
-| U14 | License invalid | Read/export/backup remains; no data lost |
+| U14 | License invalid (hanya jika versi berbayar, ADR-008) | Read/export/backup remains; no data lost |
 
 ## Performance targets to benchmark
 500 students/25 rooms/40 staff/30 sessions; larger stress 2000/80/100/60. Startup <=5s on reference Windows SSD i5/8GB target, list initial <=1s, bridge CRUD <=300ms typical, large tasks background, 200 cards <=60s target. Record hardware, fixture, p50/p95, memory, time and limits; adjust targets if measured. Run offline network disabled. Accessibility WCAG 2.2 AA design target, manual keyboard and contrast audit.

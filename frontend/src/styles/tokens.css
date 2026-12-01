@@ -1,0 +1,131 @@
+/* Preset Mocha Soft — design/DESIGN_SYSTEM.md (owner decision 30 Nov 2026).
+   Semantic tokens first; legacy names at the bottom alias them so older
+   feature styles follow the theme without per-page rewrites. */
+:root {
+  --background: oklch(0.975 0.003 60);
+  --card: oklch(1 0 0);
+  --foreground: oklch(0.25 0.02 55);
+  --muted-foreground: oklch(0.5 0.02 55);
+  --border: oklch(0.905 0.008 60);
+  --primary: oklch(0.5 0.07 55);
+  --primary-foreground: oklch(0.99 0.003 60);
+  --accent: oklch(0.74 0.08 205);
+  --accent-foreground: oklch(0.24 0.04 215);
+  --rail: oklch(0.41 0.045 55);
+  --sidebar: oklch(0.48 0.045 55);
+  --sidebar-foreground: oklch(0.99 0.003 60);
+  --sidebar-muted: oklch(0.89 0.015 60);
+  --sidebar-active: oklch(0.55 0.05 58);
+  --sidebar-active-foreground: oklch(0.99 0.003 60);
+  --success: oklch(0.55 0.12 150);
+  --warning: oklch(0.68 0.14 70);
+  --warning-text: oklch(0.5 0.11 65);
+  --destructive: oklch(0.55 0.19 27);
+  --info: oklch(0.55 0.13 245);
+  --chart-1: #0f8a73;
+  --chart-2: #e8743b;
+  --chart-3: #3b7dd8;
+  --chart-4: #b98100;
+  --chart-5: #c2558f;
+  --chart-6: #7a5bd6;
+  --export-word: #2b5797;
+  --export-pdf: #c0392b;
+  --export-excel: #1e7145;
+  --th-mix: 8%;
+  --tint-mix: 12%;
+  --shadow-modal: 0 12px 32px -8px oklch(0.25 0.03 55 / 0.22),
+    0 2px 6px oklch(0.25 0.03 55 / 0.08);
+  --backdrop: oklch(0.2 0.02 55 / 0.5);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --motion-fast: 150ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Segoe UI",
+    system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --background: oklch(0.19 0.012 55);
+  --card: oklch(0.23 0.014 55);
+  --foreground: oklch(0.95 0.006 60);
+  --muted-foreground: oklch(0.74 0.015 60);
+  --border: oklch(0.33 0.014 55);
+  --primary: oklch(0.76 0.07 60);
+  --primary-foreground: oklch(0.2 0.02 55);
+  --accent: oklch(0.78 0.08 210);
+  --accent-foreground: oklch(0.2 0.03 215);
+  --rail: oklch(0.2 0.02 55);
+  --sidebar: oklch(0.25 0.025 55);
+  --sidebar-foreground: oklch(0.95 0.006 60);
+  --sidebar-muted: oklch(0.77 0.015 60);
+  --sidebar-active: oklch(0.33 0.035 58);
+  --sidebar-active-foreground: oklch(0.97 0.004 60);
+  --success: oklch(0.72 0.12 150);
+  --warning: oklch(0.78 0.13 70);
+  --warning-text: oklch(0.8 0.12 70);
+  --destructive: oklch(0.68 0.17 27);
+  --info: oklch(0.74 0.11 245);
+  --chart-1: #00a888;
+  --chart-2: #e76624;
+  --chart-3: #338ced;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #9887ef;
+  --export-word: #6c9be0;
+  --export-pdf: #ef7b6e;
+  --export-excel: #4fbf83;
+  --th-mix: 16%;
+  --tint-mix: 22%;
+  --shadow-modal: 0 16px 40px -8px oklch(0 0 0 / 0.6), 0 2px 8px oklch(0 0 0 / 0.35);
+  --backdrop: oklch(0.1 0.01 55 / 0.68);
+
+  color-scheme: dark;
+}
+
+:root {
+  /* Derived */
+  --muted-surface: color-mix(in oklab, var(--foreground) 5%, var(--card));
+  --table-header: color-mix(in oklab, var(--primary) var(--th-mix), var(--card));
+  --row-hover: color-mix(in oklab, var(--primary) 4%, var(--card));
+  --row-selected: color-mix(in oklab, var(--primary) 10%, var(--card));
+  --primary-hover: color-mix(in oklab, var(--primary) 88%, var(--foreground));
+  --destructive-hover: color-mix(in oklab, var(--destructive) 12%, var(--card));
+  --focus: var(--primary);
+
+  /* Legacy aliases (pre-Mocha feature styles) */
+  --canvas: var(--background);
+  --surface: var(--card);
+  --surface-raised: var(--card);
+  --surface-tint: var(--muted-surface);
+  --text: var(--foreground);
+  --muted: var(--muted-foreground);
+  --primary-on: var(--primary-foreground);
+  --nav: var(--rail);
+  --nav-text: var(--sidebar-foreground);
+  --color-text: var(--foreground);
+  --color-text-muted: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-surface: var(--card);
+  --color-surface-muted: var(--muted-surface);
+  --color-primary: var(--primary);
+  --color-warning: var(--warning-text);
+  --border-subtle: var(--border);
+  --bg-elevated: var(--card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+  }
+}
