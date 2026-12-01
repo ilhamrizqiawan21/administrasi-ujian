@@ -6,7 +6,8 @@ import os
 import threading
 import uuid
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import wait as wait_futures
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -94,6 +95,7 @@ class JobRunner:
         )
         self._lock = threading.Lock()
         self._jobs: dict[str, JobRecord] = {}
+        self._futures: dict[str, Future[None]] = {}
         self._active_scopes: dict[str, str] = {}
         self._shutdown = False
 
@@ -117,8 +119,18 @@ class JobRunner:
             if scope_key is not None:
                 self._active_scopes[scope_key] = job_id
 
-        self._executor.submit(self._run_job, job_id, fn)
+            # Submit under the lock so wait() never misses a just-created job.
+            self._futures[job_id] = self._executor.submit(self._run_job, job_id, fn)
         return record
+
+    def wait(self, job_id: str, timeout: float | None = None) -> dict[str, Any]:
+        """Block until the job finishes (or timeout) and return its status."""
+        with self._lock:
+            future = self._futures.get(job_id)
+        if future is None:
+            raise NotFoundError(f"Pekerjaan '{job_id}' tidak ditemukan.")
+        wait_futures([future], timeout=timeout)
+        return self.get_status(job_id)
 
     def _update_progress(
         self, job_id: str, phase: str, current: int, total: int

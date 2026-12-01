@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import shutil
 import sqlite3
@@ -11,13 +12,14 @@ import uuid
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.core.db import session_scope
-from backend.core.errors import ConflictError, NotFoundError, StorageError
+from backend.core.db import create_sqlite_engine, session_scope
+from backend.core.errors import AppError, ConflictError, NotFoundError, StorageError
+from backend.core.migrations import head_revision, revision_status, run_migrations
 from backend.core.paths import WorkspacePaths
 from backend.modules.bak.models import BackupRecord, BackupScheduleSetting
 from backend.modules.bak.repository import BakRepository
@@ -76,12 +78,45 @@ def _parse_json_dict(raw: str) -> dict[str, Any]:
         return {}
 
 
+_log = logging.getLogger("ujian_cerdas.bak")
+
+# Only these kinds are eligible for automatic retention pruning. Manual and
+# safety backups (pre_restore) are never deleted silently (BAK-02).
+SCHEDULED_KINDS = ("scheduled_startup", "scheduled_close")
+
+
 def _current_schema_revision(session: Session) -> str:
     try:
         row = session.execute(text("SELECT version_num FROM alembic_version")).scalar()
         return str(row or "")
     except Exception:
         return ""
+
+
+def _sqlite_file_revision(conn: sqlite3.Connection) -> str:
+    try:
+        row = conn.execute("SELECT version_num FROM alembic_version").fetchone()
+    except sqlite3.Error:
+        return ""
+    return str(row[0]) if row and row[0] else ""
+
+
+def _sqlite_integrity_errors(conn: sqlite3.Connection) -> list[str]:
+    errors: list[str] = []
+    qc = conn.execute("PRAGMA quick_check").fetchone()
+    if not qc or qc[0] != "ok":
+        errors.append("SQLite quick_check gagal.")
+    if conn.execute("PRAGMA foreign_key_check").fetchall():
+        errors.append("Terdeteksi pelanggaran foreign key.")
+    return errors
+
+
+def _unknown_revision_message(revision: str) -> str:
+    shown = revision or "(kosong)"
+    return (
+        f"Revisi skema backup '{shown}' tidak dikenali aplikasi ini; "
+        "kemungkinan dibuat oleh versi aplikasi yang lebih baru."
+    )
 
 
 class BakService:
@@ -135,6 +170,12 @@ class BakService:
         raw_conn = session.connection().connection.dbapi_connection
         if not isinstance(raw_conn, sqlite3.Connection):
             raise StorageError("Koneksi SQLite tidak tersedia untuk backup.")
+        if raw_conn.in_transaction:
+            # Python's sqlite3 backup retries BUSY forever; fail fast instead.
+            raise StorageError(
+                "Snapshot backup harus diambil sebelum ada perubahan dalam transaksi.",
+                code="INTERNAL",
+            )
         dst = sqlite3.connect(str(dest_sqlite))
         try:
             raw_conn.backup(dst)
@@ -307,6 +348,8 @@ class BakService:
         errors: list[str] = []
         manifest: dict[str, Any] = {}
         counts: dict[str, int] = {}
+        db_revision = ""
+        rev_status = "unknown"
 
         if not zip_path.exists() or not zip_path.is_file():
             return {
@@ -314,6 +357,8 @@ class BakService:
                 "errors": ["File backup ZIP tidak ditemukan."],
                 "manifest": {},
                 "counts": {},
+                "schema_revision": "",
+                "needs_migration": False,
             }
 
         stage_db = self._paths.temp_dir / f".verify_{_new_id()}.sqlite"
@@ -366,6 +411,12 @@ class BakService:
                                             "Deteksi pelanggaran foreign key "
                                             "pada backup."
                                         )
+                                    db_revision = _sqlite_file_revision(conn)
+                                    rev_status = revision_status(db_revision)
+                                    if rev_status == "unknown":
+                                        errors.append(
+                                            _unknown_revision_message(db_revision)
+                                        )
                                     for tbl in (
                                         "institutions",
                                         "students",
@@ -406,6 +457,8 @@ class BakService:
             "errors": errors,
             "manifest": manifest,
             "counts": counts,
+            "schema_revision": db_revision,
+            "needs_migration": rev_status == "older",
         }
 
     def verify_backup(self, payload: BakVerifyPayload) -> dict[str, Any]:
@@ -494,9 +547,12 @@ class BakService:
         now = _now_iso()
         with session_scope(self._session_factory) as session:
             self._require_institution(session, payload.institution_id)
-            setting = self._repo.get_schedule(session, payload.institution_id)
-            if setting is None:
-                setting = BackupScheduleSetting(
+            existing = self._repo.get_schedule(session, payload.institution_id)
+
+            def _ensure_setting() -> BackupScheduleSetting:
+                if existing is not None:
+                    return existing
+                created = BackupScheduleSetting(
                     institution_id=payload.institution_id,
                     auto_on_startup=1,
                     auto_on_close=1,
@@ -506,10 +562,12 @@ class BakService:
                     last_error="",
                     updated_at=now,
                 )
-                session.add(setting)
+                session.add(created)
                 session.flush()
+                return created
 
             if payload.simulate_failure:
+                setting = _ensure_setting()
                 setting.last_run_at = now
                 setting.last_status = "failed"
                 setting.last_error = "Simulasi kegagalan backup terjadwal."
@@ -526,36 +584,107 @@ class BakService:
                 if payload.trigger == "startup"
                 else "scheduled_close"
             )
+            # Snapshot first: the SQLite backup API cannot read from a
+            # connection that already holds uncommitted writes.
             rec = self._build_backup_zip(
                 session, institution_id=payload.institution_id, kind=kind
             )
+            setting = _ensure_setting()
+            session.flush()
             setting.last_run_at = now
             setting.last_status = "ok"
             setting.last_error = ""
             setting.updated_at = now
 
-            all_valid = [
+            # Prune only scheduled backups; the new backup (newest) is always
+            # among the kept ones, so the last good backup is never deleted.
+            scheduled_valid = [
                 r
                 for r in self._repo.list_backups(session, payload.institution_id)
-                if r.status == "valid"
+                if r.status == "valid" and r.kind in SCHEDULED_KINDS
             ]
             keep_n = max(1, setting.retention_count)
-            pruned_count = 0
-            for old in all_valid[keep_n:]:
-                try:
-                    p = _resolve_under_root(self._paths.root, old.file_path)
-                    p.unlink(missing_ok=True)
-                except StorageError:
-                    pass
+            files_to_delete: list[str] = []
+            for old in scheduled_valid[keep_n:]:
+                files_to_delete.append(old.file_path)
                 session.delete(old)
-                pruned_count += 1
 
-            return {
+            result: dict[str, Any] = {
                 "executed": True,
                 "status": "ok",
                 "backup": self._serialize_backup(rec),
-                "pruned_count": pruned_count,
+                "pruned_count": len(files_to_delete),
             }
+
+        # Delete pruned files only after the DB transaction committed, so a
+        # failed commit never leaves records pointing at missing files.
+        for rel_path in files_to_delete:
+            try:
+                _resolve_under_root(self._paths.root, rel_path).unlink(missing_ok=True)
+            except (StorageError, OSError):
+                _log.warning("Gagal menghapus file backup lama: %s", rel_path)
+        return result
+
+    def run_auto_backups(
+        self, trigger: Literal["startup", "close"]
+    ) -> list[dict[str, Any]]:
+        """Run startup/close backups for every institution that enabled them.
+
+        Failures are recorded on the schedule setting (visible in the UI) and
+        never propagate, so they cannot block application startup or close.
+        """
+        with session_scope(self._session_factory) as session:
+            institution_ids = list(session.scalars(select(Institution.id)).all())
+            enabled: list[str] = []
+            for inst_id in institution_ids:
+                setting = self._repo.get_schedule(session, inst_id)
+                if setting is None:
+                    enabled.append(inst_id)  # defaults: both triggers on
+                elif trigger == "startup" and setting.auto_on_startup:
+                    enabled.append(inst_id)
+                elif trigger == "close" and setting.auto_on_close:
+                    enabled.append(inst_id)
+
+        results: list[dict[str, Any]] = []
+        for inst_id in enabled:
+            try:
+                res = self.run_scheduled_backup(
+                    BakScheduleRunPayload(institution_id=inst_id, trigger=trigger)
+                )
+            except Exception as exc:
+                message = exc.message if isinstance(exc, AppError) else str(exc)
+                error = f"Backup otomatis ({trigger}) gagal: {message}"
+                _log.exception("Backup otomatis gagal untuk lembaga %s", inst_id)
+                self._mark_schedule_failed(inst_id, error)
+                res = {
+                    "executed": False,
+                    "status": "failed",
+                    "error": error,
+                    "pruned_count": 0,
+                }
+            results.append({"institution_id": inst_id, **res})
+        return results
+
+    def _mark_schedule_failed(self, institution_id: str, error: str) -> None:
+        now = _now_iso()
+        try:
+            with session_scope(self._session_factory) as session:
+                setting = self._repo.get_schedule(session, institution_id)
+                if setting is None:
+                    setting = BackupScheduleSetting(
+                        institution_id=institution_id,
+                        auto_on_startup=1,
+                        auto_on_close=1,
+                        retention_count=7,
+                        updated_at=now,
+                    )
+                    session.add(setting)
+                setting.last_run_at = now
+                setting.last_status = "failed"
+                setting.last_error = error
+                setting.updated_at = now
+        except Exception:
+            _log.exception("Gagal mencatat status backup otomatis")
 
     def preview_restore(self, payload: BakRestorePayload) -> dict[str, Any]:
         """Validate backup ZIP and preview restore counts (BAK-03)."""
@@ -569,10 +698,22 @@ class BakService:
                 "errors": inspected["errors"],
                 "manifest": inspected["manifest"],
                 "counts": inspected["counts"],
+                "schema_revision": inspected["schema_revision"],
+                "needs_migration": inspected["needs_migration"],
             }
 
     def apply_restore(self, payload: BakRestorePayload) -> dict[str, Any]:
-        """Backup current state, stage & validate, then swap DB & assets (BAK-03)."""
+        """Stage, migrate & verify backup, then swap with automatic rollback (BAK-03).
+
+        Ordering guarantees:
+        1. Every check (checksum, schema revision, migration, integrity) runs on
+           a staged copy; a failure there leaves the live DB untouched.
+        2. A pre-restore backup ZIP and a rollback snapshot are written first.
+        3. The swap uses the SQLite backup API in a single step (one write
+           transaction on the live DB). Any failure after the swap (post-swap
+           verification, asset copy, bookkeeping) restores the rollback
+           snapshot before the error is reported.
+        """
         zip_path = _resolve_under_root(self._paths.root, payload.file_path)
         inspected = self._inspect_backup_zip(zip_path)
         if not inspected["valid"]:
@@ -580,70 +721,222 @@ class BakService:
                 "Backup tidak valid atau rusak; database saat ini tidak diubah: "
                 + "; ".join(inspected["errors"])
             )
+        with session_scope(self._session_factory) as session:
+            self._require_institution(session, payload.institution_id)
 
         stage_dir = self._paths.temp_dir / f".restore_stage_{_new_id()}"
         stage_db = stage_dir / "database.sqlite"
         stage_assets = stage_dir / "assets"
+        rollback_db = stage_dir / "rollback.sqlite"
+        try:
+            stage_dir.mkdir(parents=True, exist_ok=True)
+            self._extract_backup(zip_path, stage_db, stage_assets)
+            migrated = self._prepare_staged_db(stage_db)
 
-        with session_scope(self._session_factory) as session:
-            self._require_institution(session, payload.institution_id)
-            pre_bak = self._build_backup_zip(
-                session, institution_id=payload.institution_id, kind="pre_restore"
-            )
+            with session_scope(self._session_factory) as session:
+                pre_bak = self._build_backup_zip(
+                    session, institution_id=payload.institution_id, kind="pre_restore"
+                )
+                session.flush()
+                pre_bak_row = self._backup_row_values(pre_bak)
+            # Snapshot after the commit above (a connection with uncommitted
+            # writes cannot be a backup source), so rollback keeps that record.
+            with session_scope(self._session_factory) as session:
+                self._stage_sqlite_snapshot(session, rollback_db)
 
+            self._copy_sqlite_into_live(stage_db)
             try:
-                stage_dir.mkdir(parents=True, exist_ok=True)
-                with zipfile.ZipFile(zip_path, mode="r") as zf:
-                    manifest = _parse_json_dict(
-                        zf.read("manifest.json").decode("utf-8")
-                    )
-                    db_member = str(
-                        manifest.get("db", {}).get("path", "db/database.sqlite")
-                    )
-                    stage_db.write_bytes(zf.read(db_member))
-                    for info in zf.infolist():
-                        safe_member = _safe_zip_member(info.filename)
-                        if safe_member.startswith("assets/") and not info.is_dir():
-                            rel_asset = safe_member[len("assets/") :]
-                            target_asset = _resolve_under_root(stage_assets, rel_asset)
-                            target_asset.parent.mkdir(parents=True, exist_ok=True)
-                            target_asset.write_bytes(zf.read(info.filename))
-
-                raw_conn = session.connection().connection.dbapi_connection
-                if not isinstance(raw_conn, sqlite3.Connection):
-                    raise StorageError("Koneksi SQLite tidak tersedia untuk restore.")
-                src_conn = sqlite3.connect(str(stage_db))
-                try:
-                    src_conn.backup(raw_conn)
-                finally:
-                    src_conn.close()
-
-                qc = session.execute(text("PRAGMA quick_check")).fetchone()
-                fkc = session.execute(text("PRAGMA foreign_key_check")).fetchall()
-                if not qc or qc[0] != "ok" or fkc:
+                live_errors = self._live_db_errors()
+                if live_errors:
                     raise ConflictError(
-                        "Verifikasi integritas pasca-restore gagal; "
-                        "transaksi dibatalkan."
+                        "Verifikasi pasca-restore gagal: " + "; ".join(live_errors)
                     )
+                self._restore_assets(stage_assets)
+                with session_scope(self._session_factory) as session:
+                    self._record_restore(
+                        session,
+                        institution_id=payload.institution_id,
+                        pre_bak_row=pre_bak_row,
+                        source_file_path=payload.file_path,
+                        migrated=migrated,
+                    )
+            except Exception as exc:
+                _log.exception("Restore gagal setelah swap; mengembalikan database")
+                self._copy_sqlite_into_live(rollback_db)
+                reason = exc.message if isinstance(exc, AppError) else str(exc)
+                raise StorageError(
+                    "Restore dibatalkan dan database dikembalikan ke kondisi "
+                    f"sebelumnya: {reason}. Backup pengaman: "
+                    f"{pre_bak_row['file_path']}.",
+                    code="CONFLICT",
+                ) from exc
 
-                if stage_assets.exists():
-                    self._paths.assets_dir.mkdir(parents=True, exist_ok=True)
-                    for asset_file in stage_assets.rglob("*"):
-                        if not asset_file.is_file():
-                            continue
-                        rel = asset_file.relative_to(stage_assets)
-                        dest = self._paths.assets_dir / rel
-                        dest.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(asset_file, dest)
+            return {
+                "restored": True,
+                "source_file_path": payload.file_path,
+                "migrated": migrated,
+                "pre_restore_backup": self._serialize_row(pre_bak_row),
+                "counts": inspected["counts"],
+            }
+        finally:
+            shutil.rmtree(stage_dir, ignore_errors=True)
 
-                return {
-                    "restored": True,
-                    "source_file_path": payload.file_path,
-                    "pre_restore_backup": self._serialize_backup(pre_bak),
-                    "counts": inspected["counts"],
-                }
+    def _extract_backup(
+        self, zip_path: Path, stage_db: Path, stage_assets: Path
+    ) -> None:
+        with zipfile.ZipFile(zip_path, mode="r") as zf:
+            manifest = _parse_json_dict(zf.read("manifest.json").decode("utf-8"))
+            db_meta = manifest.get("db", {})
+            raw_member = (
+                db_meta.get("path", "db/database.sqlite")
+                if isinstance(db_meta, dict)
+                else "db/database.sqlite"
+            )
+            stage_db.write_bytes(zf.read(_safe_zip_member(str(raw_member))))
+            for info in zf.infolist():
+                safe_member = _safe_zip_member(info.filename)
+                if safe_member.startswith("assets/") and not info.is_dir():
+                    rel_asset = safe_member[len("assets/") :]
+                    target_asset = _resolve_under_root(stage_assets, rel_asset)
+                    target_asset.parent.mkdir(parents=True, exist_ok=True)
+                    target_asset.write_bytes(zf.read(info.filename))
+
+    def _prepare_staged_db(self, stage_db: Path) -> bool:
+        """Upgrade an older staged DB to head and verify it. Returns migrated."""
+        conn = sqlite3.connect(str(stage_db))
+        try:
+            revision = _sqlite_file_revision(conn)
+        finally:
+            conn.close()
+
+        status = revision_status(revision)
+        if status == "unknown":
+            raise ConflictError(
+                _unknown_revision_message(revision) + " Database saat ini tidak diubah."
+            )
+        migrated = status == "older"
+        if migrated:
+            engine = create_sqlite_engine(stage_db, enable_wal=False)
+            try:
+                run_migrations(engine)
+            except Exception as exc:
+                raise ConflictError(
+                    "Migrasi skema backup lama gagal; database saat ini tidak "
+                    f"diubah: {exc}"
+                ) from exc
             finally:
-                shutil.rmtree(stage_dir, ignore_errors=True)
+                engine.dispose()
+
+        conn = sqlite3.connect(str(stage_db))
+        try:
+            errors = _sqlite_integrity_errors(conn)
+            if _sqlite_file_revision(conn) != head_revision():
+                errors.append("Revisi skema staging tidak sama dengan aplikasi.")
+        finally:
+            conn.close()
+        if errors:
+            raise ConflictError(
+                "Verifikasi staging restore gagal; database saat ini tidak diubah: "
+                + "; ".join(errors)
+            )
+        return migrated
+
+    def _copy_sqlite_into_live(self, source_db: Path) -> None:
+        """Copy a SQLite file over the live DB in one backup step (atomic)."""
+        session = self._session_factory()
+        try:
+            raw_conn = session.connection().connection.dbapi_connection
+            if not isinstance(raw_conn, sqlite3.Connection):
+                raise StorageError("Koneksi SQLite tidak tersedia untuk restore.")
+            if raw_conn.in_transaction:
+                raise StorageError("Koneksi database masih memiliki transaksi aktif.")
+            src_conn = sqlite3.connect(str(source_db))
+            try:
+                src_conn.backup(raw_conn, pages=-1)
+            finally:
+                src_conn.close()
+        finally:
+            session.close()
+
+    def _live_db_errors(self) -> list[str]:
+        session = self._session_factory()
+        try:
+            raw_conn = session.connection().connection.dbapi_connection
+            if not isinstance(raw_conn, sqlite3.Connection):
+                return ["Koneksi SQLite tidak tersedia."]
+            errors = _sqlite_integrity_errors(raw_conn)
+            if _sqlite_file_revision(raw_conn) != head_revision():
+                errors.append("Revisi skema database tidak sama dengan aplikasi.")
+            return errors
+        finally:
+            session.close()
+
+    def _restore_assets(self, stage_assets: Path) -> None:
+        if not stage_assets.exists():
+            return
+        self._paths.assets_dir.mkdir(parents=True, exist_ok=True)
+        for asset_file in stage_assets.rglob("*"):
+            if not asset_file.is_file():
+                continue
+            rel = asset_file.relative_to(stage_assets)
+            dest = self._paths.assets_dir / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(asset_file, dest)
+
+    @staticmethod
+    def _backup_row_values(rec: BackupRecord) -> dict[str, Any]:
+        return {
+            "id": rec.id,
+            "institution_id": rec.institution_id,
+            "kind": rec.kind,
+            "file_path": rec.file_path,
+            "sha256": rec.sha256,
+            "byte_size": rec.byte_size,
+            "schema_revision": rec.schema_revision,
+            "status": rec.status,
+            "error_message": rec.error_message,
+            "manifest_json": rec.manifest_json,
+            "created_at": rec.created_at,
+        }
+
+    def _serialize_row(self, row: dict[str, Any]) -> dict[str, Any]:
+        return self._serialize_backup(BackupRecord(**row))
+
+    def _record_restore(
+        self,
+        session: Session,
+        *,
+        institution_id: str,
+        pre_bak_row: dict[str, Any],
+        source_file_path: str,
+        migrated: bool,
+    ) -> None:
+        """Re-register the pre-restore backup and audit in the restored DB.
+
+        The pre-restore record was written to the old DB, which the swap has
+        replaced. If the institution does not exist in the restored data the
+        ZIP still exists on disk; only the bookkeeping rows are skipped.
+        """
+        if session.get(Institution, institution_id) is None:
+            _log.warning(
+                "Lembaga %s tidak ada di data hasil restore; catatan dilewati.",
+                institution_id,
+            )
+            return
+        if self._repo.get_backup(session, pre_bak_row["id"]) is None:
+            session.add(BackupRecord(**pre_bak_row))
+        self._append_audit(
+            session,
+            institution_id=institution_id,
+            action="backup.restore",
+            entity_type="backup",
+            entity_id=pre_bak_row["id"],
+            summary={
+                "source_file_path": source_file_path,
+                "pre_restore_backup": pre_bak_row["file_path"],
+                "migrated": migrated,
+            },
+        )
 
     def diagnose_recovery(self, payload: BakScopedPayload) -> dict[str, Any]:
         """Inspect DB integrity, interrupted jobs, and temp artifacts (BAK-04)."""
