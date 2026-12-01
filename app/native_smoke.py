@@ -92,10 +92,16 @@ def evaluate(result: dict[str, Any]) -> list[str]:
     return failures
 
 
-def run_native_smoke(index_html: Path, report_path: Path | None) -> int:
+def run_native_smoke(
+    index_html: Path, report_path: Path | None, workspace: Path | None = None
+) -> int:
     started = time.perf_counter()
-    runtime = bootstrap_runtime()
-    result: dict[str, Any] = {"versions": _versions(), "entry": index_html.name}
+    runtime = bootstrap_runtime(workspace_root=workspace)
+    result: dict[str, Any] = {
+        "versions": _versions(),
+        "entry": index_html.name,
+        "workspace": str(runtime.paths.root),
+    }
     try:
         api = BridgeApi(runtime=runtime)
         window = webview.create_window(

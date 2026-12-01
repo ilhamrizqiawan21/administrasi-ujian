@@ -1,52 +1,21 @@
-# PyInstaller spec — REL-01 Windows x64 --onedir build.
+# PyInstaller spec — REL-01 Windows x64 --onedir build (base for the installer).
 # Build:  uv run pyinstaller packaging/ujian_cerdas.spec --noconfirm --clean
 # Verify: dist/UjianCerdas/UjianCerdas.exe --native-smoke --smoke-report <path>
 # -*- mode: python ; coding: utf-8 -*-
-from pathlib import Path
+import sys
 
-from PyInstaller.utils.hooks import collect_all, collect_data_files, copy_metadata
+sys.path.insert(0, SPECPATH)
+from spec_common import ENTRY, EXCLUDES, ICON, ROOT, collect_inputs  # noqa: E402
 
-ROOT = Path(SPECPATH).parent
-
-datas = [
-    (str(ROOT / "frontend" / "dist"), "frontend/dist"),
-    (str(ROOT / "backend" / "migrations"), "backend/migrations"),
-    (str(ROOT / "backend" / "legal" / "eula_id.md"), "backend/legal"),
-]
-binaries = []
-hiddenimports = ["alembic", "sqlalchemy.dialects.sqlite"]
-
-# Packages with native libs, data files or dynamic imports.
-for pkg in ("ortools", "webview", "clr_loader", "pythonnet"):
-    d, b, h = collect_all(pkg)
-    datas += d
-    binaries += b
-    hiddenimports += h
-for pkg in ("docx", "docxtpl", "reportlab", "openpyxl", "segno", "alembic"):
-    datas += collect_data_files(pkg)
-# Version metadata reported by app.info (Tentang/Diagnostik).
-for dist in (
-    "pywebview", "ortools", "sqlalchemy", "alembic", "pydantic",
-    "docxtpl", "reportlab", "openpyxl", "pythonnet",
-):
-    datas += copy_metadata(dist)
-
-# Backend modules are imported by name through the bridge registry/migrations.
-hiddenimports += [
-    f"backend.modules.{m.name}.{f.stem}"
-    for m in (ROOT / "backend" / "modules").iterdir()
-    if m.is_dir() and (m / "__init__.py").exists()
-    for f in m.glob("*.py")
-    if f.stem != "__init__"
-]
+datas, binaries, hiddenimports = collect_inputs()
 
 a = Analysis(
-    [str(ROOT / "app" / "main.py")],
+    [ENTRY],
     pathex=[str(ROOT)],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "matplotlib", "pytest", "mypy"],
+    excludes=EXCLUDES,
     noarchive=False,
 )
 pyz = PYZ(a.pure)
@@ -56,7 +25,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="UjianCerdas",
-    icon=str(ROOT / "packaging" / "app.ico"),
+    icon=ICON,
     console=False,
     disable_windowed_traceback=True,
     version=None,

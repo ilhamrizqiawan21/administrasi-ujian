@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -13,11 +14,31 @@ import webview
 from backend.bridge.api import BridgeApi
 from backend.core.app_shell import AppRuntime, bootstrap_runtime
 from backend.core.errors import AppError
+from backend.modules.bak.lifecycle import make_runtime_closer, start_startup_backup
+
+PORTABLE_ENV = "UJIAN_CERDAS_PORTABLE"
+PORTABLE_DATA_DIR = "UjianCerdas-Data"
+
+
+def _resource_base() -> Path:
+    return Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 
 
 def _resolve_frontend_entry() -> Path:
-    base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
-    return base_dir / "frontend" / "dist" / "index.html"
+    return _resource_base() / "frontend" / "dist" / "index.html"
+
+
+def _app_icon() -> str | None:
+    """Window/taskbar icon (otherwise Windows shows the python.exe icon in dev)."""
+    icon = _resource_base() / "packaging" / "app.ico"
+    return str(icon) if icon.is_file() else None
+
+
+def _portable_workspace() -> Path | None:
+    """Portable build: keep all data in a folder next to the exe."""
+    if os.environ.get(PORTABLE_ENV) == "1" and getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / PORTABLE_DATA_DIR
+    return None
 
 
 def _render_recovery_html(message: str) -> str:
@@ -43,7 +64,7 @@ def run_self_test() -> int:
     """Verify full foundation runtime, bridge, DB, and solver without GUI."""
     runtime: AppRuntime | None = None
     try:
-        runtime = bootstrap_runtime()
+        runtime = bootstrap_runtime(workspace_root=_portable_workspace())
         api = BridgeApi(runtime=runtime)
         info = api.invoke(
             {"method": "app.info", "request_id": "selftest-1", "payload": {}}
@@ -92,6 +113,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Write native smoke JSON report to this path.",
     )
+    parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=None,
+        help="Use this workspace folder instead of the default (e.g. demo data).",
+    )
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -104,10 +131,16 @@ def main(argv: list[str] | None = None) -> int:
         if not index_html.exists():
             print(f"Frontend build tidak ditemukan di {index_html}.", file=sys.stderr)
             return 1
-        return run_native_smoke(index_html, args.smoke_report)
+        return run_native_smoke(
+            index_html,
+            args.smoke_report,
+            workspace=args.workspace or _portable_workspace(),
+        )
     runtime: AppRuntime | None = None
     try:
-        runtime = bootstrap_runtime()
+        runtime = bootstrap_runtime(
+            workspace_root=args.workspace or _portable_workspace()
+        )
     except AppError as exc:
         webview.create_window(
             "Ujian Cerdas — Pemulihan",
@@ -115,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
             width=640,
             height=420,
         )
-        webview.start(debug=False)
+        webview.start(debug=False, icon=_app_icon())
         return 1
     except Exception:
         webview.create_window(
@@ -126,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
             width=640,
             height=420,
         )
-        webview.start(debug=False)
+        webview.start(debug=False, icon=_app_icon())
         return 1
 
     if not index_html.exists():
@@ -147,16 +180,15 @@ def main(argv: list[str] | None = None) -> int:
         min_size=(800, 600),
     )
 
-    def _on_closed() -> None:
-        if runtime is not None:
-            runtime.shutdown()
+    startup_job_id = start_startup_backup(runtime)
+    close_runtime = make_runtime_closer(runtime, startup_job_id)
 
     if window is not None:
-        window.events.closed += _on_closed
+        window.events.closed += close_runtime
     try:
-        webview.start(debug=False)
+        webview.start(debug=False, icon=_app_icon())
     finally:
-        runtime.shutdown()
+        close_runtime()
     return 0
 
 
