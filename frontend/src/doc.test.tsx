@@ -59,4 +59,29 @@ describe("DOC-01..DOC-09 Document Center UI", () => {
     });
     expect(screen.getByText("001/UJN/2026")).toBeInTheDocument();
   });
+
+  it("asks where to save after generating and from the history", async () => {
+    render(
+      <ThemeProvider>
+        <ToastProvider>
+          <DocumentCenterPage institutionId="inst-mock-1" activeExam={MOCK_EXAM} />
+        </ToastProvider>
+      </ThemeProvider>
+    );
+    const shelf = await screen.findByLabelText("Rak dokumen");
+    fireEvent.click(within(shelf).getByRole("button", { name: "Buat Kartu peserta" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Buat pratinjau" }));
+    // mock save dialog answers with a Documents path
+    expect(
+      await screen.findByText(/Pratinjau Kartu peserta disimpan ke C:.+Documents/)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Riwayat" }));
+    const history = await screen.findByLabelText("Riwayat Dokumen");
+    fireEvent.click(within(history).getAllByRole("button", { name: "Simpan ke…" })[0]);
+    await waitFor(() => {
+      expect(screen.getAllByText(/disimpan ke C:/).length).toBeGreaterThanOrEqual(2);
+    });
+  });
 });

@@ -6,9 +6,11 @@ import base64
 import dataclasses
 import hashlib
 import json
+import os
 import re
 import uuid
 import zipfile
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -16,7 +18,13 @@ from typing import Any
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.core.db import session_scope
-from backend.core.errors import ConflictError, NotFoundError, ValidationError
+from backend.core.errors import (
+    AppError,
+    ConflictError,
+    NotFoundError,
+    StorageError,
+    ValidationError,
+)
 from backend.core.paths import WorkspacePaths
 from backend.modules.cfg.models import Institution
 from backend.modules.cfg.repository import CfgRepository
@@ -48,6 +56,7 @@ from backend.modules.doc.schemas import (
     DocCatalogPayload,
     DocGeneratePayload,
     DocReprintPayload,
+    DocSaveAsPayload,
     DocScopedPayload,
 )
 from backend.modules.evt.models import Exam
@@ -92,14 +101,36 @@ def _atomic_write(path: Path, data: bytes) -> None:
     tmp.replace(path)
 
 
+SaveDialogFn = Callable[[str, str, list[str]], "str | None"]
+
+_FORMAT_LABEL = {"pdf": "PDF", "docx": "Word", "xlsx": "Excel"}
+_SAVE_PREFS = "dokumen.json"
+
+
+def suggested_filename(doc_type: str, exam_title: str, fmt: str) -> str:
+    """Human file name for the save dialog, e.g. 'Jadwal ujian - PAS Ganjil.pdf'."""
+    try:
+        title = get_doc_type(doc_type).title
+    except Exception:
+        title = doc_type.removeprefix("dct.").replace("_", " ").capitalize()
+    raw = f"{title} - {exam_title}"
+    # Keep spaces and letters; drop characters Windows forbids in names.
+    clean = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "-", raw).strip(" .-")
+    return f"{clean or 'dokumen'}.{fmt}"
+
+
 class DocService:
     """Application service for Document Engine (DOC-01..DOC-09)."""
 
     def __init__(
-        self, session_factory: sessionmaker[Session], paths: WorkspacePaths
+        self,
+        session_factory: sessionmaker[Session],
+        paths: WorkspacePaths,
+        save_dialog: Callable[[], SaveDialogFn | None] | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._paths = paths
+        self._save_dialog = save_dialog
         self._repo = DocRepository()
         self._cfg_repo = CfgRepository()
         self._evt_repo = EvtRepository()
@@ -576,3 +607,81 @@ class DocService:
                 "output_hash": actual_hash,
                 "bytes_b64": base64.b64encode(raw).decode("ascii"),
             }
+
+    # ---- Save a copy where the user chooses (native dialog) ----------------
+
+    def _last_save_dir(self) -> str:
+        prefs = self._paths.config_dir / _SAVE_PREFS
+        try:
+            saved = json.loads(prefs.read_text(encoding="utf-8")).get("last_save_dir")
+        except (OSError, ValueError, AttributeError):
+            saved = None
+        if isinstance(saved, str) and Path(saved).is_dir():
+            return saved
+        documents = Path.home() / "Documents"
+        return str(documents if documents.is_dir() else Path.home())
+
+    def _remember_save_dir(self, directory: Path) -> None:
+        prefs = self._paths.config_dir / _SAVE_PREFS
+        try:
+            prefs.parent.mkdir(parents=True, exist_ok=True)
+            prefs.write_text(
+                json.dumps({"last_save_dir": str(directory)}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass  # a preference only; saving the document already succeeded
+
+    def save_as(self, payload: DocSaveAsPayload) -> dict[str, Any]:
+        """Copy an archived document to a path picked in the native save dialog.
+
+        The path never comes from the web view: the backend opens the OS dialog
+        itself, so the UI cannot write to arbitrary locations. The archived copy
+        in exports/ stays as the source of truth (history, reprint, hash).
+        """
+        dialog = self._save_dialog() if self._save_dialog else None
+        if dialog is None:
+            raise AppError(
+                "UNAVAILABLE",
+                "Dialog simpan hanya tersedia di aplikasi desktop.",
+            )
+        with session_scope(self._session_factory) as session:
+            _, exam = self._require_exam(
+                session, payload.institution_id, payload.exam_id
+            )
+            run = self._repo.get_run(session, exam.id, payload.run_id)
+            if run is None:
+                raise NotFoundError("Riwayat dokumen tidak ditemukan.")
+            source = Path(run.output_path)
+            if not source.is_absolute():
+                source = self._paths.root / source
+            if not source.is_file():
+                raise NotFoundError("Berkas arsip dokumen tidak ditemukan di disk.")
+            raw = source.read_bytes()
+            if hashlib.sha256(raw).hexdigest() != run.output_hash:
+                raise ConflictError(
+                    "Hash berkas arsip tidak cocok; buat ulang dokumen."
+                )
+            fmt = run.format
+            name = suggested_filename(run.doc_type, exam.title, fmt)
+
+        label = _FORMAT_LABEL.get(fmt, fmt.upper())
+        chosen = dialog(self._last_save_dir(), name, [f"{label} (*.{fmt})"])
+        if not chosen:
+            return {"saved": False}
+        target = Path(chosen)
+        if target.suffix.lower() != f".{fmt}":
+            target = target.with_name(f"{target.name}.{fmt}")
+        tmp = target.with_name(f".{target.name}.{uuid.uuid4().hex[:8]}.tmp")
+        try:
+            tmp.write_bytes(raw)
+            os.replace(tmp, target)
+        except OSError as exc:
+            tmp.unlink(missing_ok=True)
+            raise StorageError(
+                "Tidak dapat menyimpan ke lokasi itu (izin ditolak, berkas sedang "
+                "dibuka, atau disk penuh). Pilih lokasi lain.",
+                code="PERMISSION_DENIED",
+            ) from exc
+        self._remember_save_dir(target.parent)
+        return {"saved": True, "path": str(target), "file_name": target.name}

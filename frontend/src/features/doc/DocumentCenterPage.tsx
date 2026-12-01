@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Eye, FolderOpen, RefreshCw } from "lucide-react";
+import { Download, Eye, FolderOpen, RefreshCw } from "lucide-react";
 import { Button, ExportActionGroup, IconButton } from "../../components/ui/Button";
 import {
   LoadingSkeleton,
@@ -175,6 +175,7 @@ export function DocumentCenterPage({
     setGenerating(true);
     try {
       const res = await invokeBridge<{
+        run_id: string;
         status: string;
         document_number: string | null;
         output_path: string;
@@ -188,19 +189,39 @@ export function DocumentCenterPage({
         is_final: state.mode === "final",
         scope,
       });
-      const file = res.output_path.split(/[\\/]/).pop();
-      pushToast(
-        state.mode === "final"
-          ? `${type.title} final${res.document_number ? ` ${res.document_number}` : ""} tersimpan: ${file}`
-          : `Pratinjau ${type.title} tersimpan: ${file}`,
-        "success"
-      );
       setGen(null);
       void load();
+      const label =
+        state.mode === "final"
+          ? `${type.title} final${res.document_number ? ` ${res.document_number}` : ""}`
+          : `Pratinjau ${type.title}`;
+      // Ask where to save right away; the archive copy stays in Riwayat.
+      await saveRunAs(res.run_id, label);
     } catch (err) {
       pushToast(getErrMsg(err, "Gagal membuat dokumen."), "error");
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function saveRunAs(runId: string, label: string) {
+    if (!activeExam) return;
+    try {
+      const res = await invokeBridge<{ saved: boolean; path?: string }>("doc.save_as", {
+        institution_id: institutionId,
+        exam_id: activeExam.id,
+        run_id: runId,
+      });
+      if (res.saved && res.path) {
+        pushToast(`${label} disimpan ke ${res.path}`, "success");
+      } else {
+        pushToast(
+          `${label} dibuat. Penyimpanan dibatalkan; dokumen tetap ada di Riwayat.`,
+          "info"
+        );
+      }
+    } catch (err) {
+      pushToast(getErrMsg(err, "Gagal menyimpan dokumen."), "error");
     }
   }
 
@@ -381,9 +402,18 @@ export function DocumentCenterPage({
                       />
                     </td>
                     <td className="uc-td-center">
-                      <Button size="sm" onClick={() => void handleReprint(r.id)}>
-                        Cetak ulang
-                      </Button>
+                      <div className="uc-actions">
+                        <IconButton
+                          label="Simpan ke…"
+                          icon={<Download size={16} aria-hidden="true" />}
+                          onClick={() =>
+                            void saveRunAs(r.id, titles.get(r.doc_type) ?? r.doc_type)
+                          }
+                        />
+                        <Button size="sm" onClick={() => void handleReprint(r.id)}>
+                          Cetak ulang
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}

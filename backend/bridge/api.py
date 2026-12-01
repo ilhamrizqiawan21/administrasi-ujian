@@ -72,6 +72,7 @@ from backend.modules.doc.schemas import (
     DocCatalogPayload,
     DocGeneratePayload,
     DocReprintPayload,
+    DocSaveAsPayload,
     DocScopedPayload,
 )
 from backend.modules.doc.service import DocService
@@ -806,7 +807,11 @@ class BridgeApi:
         )
 
     def _register_doc_methods(self, runtime: AppRuntime) -> None:
-        doc = DocService(runtime.session_factory, runtime.paths)
+        doc = DocService(
+            runtime.session_factory,
+            runtime.paths,
+            save_dialog=lambda: runtime.save_dialog,
+        )
         self._registry.register("doc.detail", DocScopedPayload, doc.get_detail)
         self._registry.register("doc.catalog", DocCatalogPayload, doc.catalog)
         self._registry.register(
@@ -814,6 +819,7 @@ class BridgeApi:
         )
         self._registry.register("doc.batch", DocBatchPayload, doc.generate_batch)
         self._registry.register("doc.reprint", DocReprintPayload, doc.reprint_document)
+        self._registry.register("doc.save_as", DocSaveAsPayload, doc.save_as)
 
     def _register_fin_methods(self, runtime: AppRuntime) -> None:
         fin = FinService(runtime.session_factory)

@@ -12,7 +12,7 @@ from pathlib import Path
 import webview
 
 from backend.bridge.api import BridgeApi
-from backend.core.app_shell import AppRuntime, bootstrap_runtime
+from backend.core.app_shell import AppRuntime, SaveDialog, bootstrap_runtime
 from backend.core.errors import AppError
 from backend.modules.bak.lifecycle import make_runtime_closer, start_startup_backup
 
@@ -32,6 +32,25 @@ def _app_icon() -> str | None:
     """Window/taskbar icon (otherwise Windows shows the python.exe icon in dev)."""
     icon = _resource_base() / "packaging" / "app.ico"
     return str(icon) if icon.is_file() else None
+
+
+def _native_save_dialog(window: webview.Window) -> SaveDialog:
+    """Windows "Simpan sebagai" dialog; the chosen path never comes from JS."""
+
+    def _dialog(initial_dir: str, filename: str, file_types: list[str]) -> str | None:
+        result = window.create_file_dialog(
+            webview.FileDialog.SAVE,
+            directory=initial_dir,
+            save_filename=filename,
+            file_types=tuple(file_types),
+        )
+        if not result:
+            return None
+        if isinstance(result, str):
+            return result
+        return str(result[0]) if len(result) else None
+
+    return _dialog
 
 
 def _portable_workspace() -> Path | None:
@@ -179,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
         height=800,
         min_size=(800, 600),
     )
+    if window is not None:
+        runtime.save_dialog = _native_save_dialog(window)
 
     startup_job_id = start_startup_backup(runtime)
     close_runtime = make_runtime_closer(runtime, startup_job_id)

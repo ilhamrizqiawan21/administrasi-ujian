@@ -53,6 +53,16 @@ class DocReprintPayload(BaseModel):
     run_id: str = Field(min_length=1)
 
 
+class DocSaveAsPayload(BaseModel):
+    """Copy an archived run to a location the user picks in a native dialog."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    institution_id: str = Field(min_length=1)
+    exam_id: str = Field(min_length=1)
+    run_id: str = Field(min_length=1)
+
+
 class DocCatalogPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

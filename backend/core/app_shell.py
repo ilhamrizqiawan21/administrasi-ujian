@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,6 +25,9 @@ from backend.core.paths import (
     resolve_workspace_paths,
 )
 
+SaveDialog = Callable[[str, str, list[str]], "str | None"]
+"""Native save dialog: (initial_dir, suggested_name, file_types) -> path or None."""
+
 
 @dataclass
 class AppRuntime:
@@ -36,6 +40,8 @@ class AppRuntime:
     job_runner: JobRunner
     logger: logging.Logger
     closed: bool = False
+    # Set by the desktop shell once the window exists; None in tests/headless.
+    save_dialog: SaveDialog | None = None
 
     def health(self) -> dict[str, object]:
         return {

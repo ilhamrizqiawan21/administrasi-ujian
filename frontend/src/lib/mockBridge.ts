@@ -868,6 +868,13 @@ export async function invokeDevMock(
       });
     case "doc.batch":
       return ok({ run_id: "run-3", item_count: 10, output_path: "exports/batch.pdf", output_hash: "abc" });
+    case "doc.save_as":
+      // Browser dev has no native dialog: pretend the user picked Documents.
+      return ok({
+        saved: true,
+        path: "C:\\Users\\Anda\\Documents\\Dokumen ujian.pdf",
+        file_name: "Dokumen ujian.pdf",
+      });
     case "doc.reprint":
       return ok({ run_id: "run-1", output_hash: "abcdef123456", bytes_b64: "" });
     case "fin.detail":
