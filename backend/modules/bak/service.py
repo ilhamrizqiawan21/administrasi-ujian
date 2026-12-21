@@ -108,9 +108,11 @@ def _check_export_members(
             or info.file_size != item.get("byte_size")
         ):
             raise StorageError("Ukuran atau tipe berkas ekspor tidak cocok.")
+        checksum = hashlib.sha256()
         with archive.open(info) as source:
-            digest = hashlib.file_digest(source, "sha256").hexdigest()
-        if digest != item.get("sha256"):
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                checksum.update(chunk)
+        if checksum.hexdigest() != item.get("sha256"):
             raise StorageError("Checksum berkas ekspor tidak cocok.")
         if stage is not None:
             stage.mkdir(parents=True, exist_ok=True)
