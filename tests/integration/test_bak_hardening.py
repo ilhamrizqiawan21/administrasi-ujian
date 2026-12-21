@@ -222,7 +222,9 @@ def test_older_schema_revision_is_migrated_on_stage(
     assert res["data"]["migrated"] is True
     assert _live_revision(runtime) == head_revision()
     # The old backup has no institutions; bookkeeping was skipped, data intact.
-    assert runtime.health()["db"]["ok"] is True
+    db_health = runtime.health()["db"]
+    assert isinstance(db_health, dict)
+    assert db_health["ok"] is True
 
 
 def test_retention_only_prunes_scheduled_backups(

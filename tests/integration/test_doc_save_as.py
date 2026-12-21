@@ -24,9 +24,7 @@ class FakeDialog:
 
 
 def _generate(api: Any, scoped: dict[str, str]) -> dict[str, Any]:
-    return _ok(
-        _call(api, "doc.generate", {**scoped, "doc_type": "dct.kartu_peserta"})
-    )
+    return _ok(_call(api, "doc.generate", {**scoped, "doc_type": "dct.kartu_peserta"}))
 
 
 def test_save_as_copies_archive_to_chosen_path(tmp_path: Path) -> None:
