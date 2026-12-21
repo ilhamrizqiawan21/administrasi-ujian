@@ -38,7 +38,6 @@ from backend.modules.doc.service import sanitize_filename
 from backend.modules.evt.models import AuditEvent, Exam
 from backend.modules.mst.models import Staff, Student
 
-
 _EXPORT_SUFFIXES = {".pdf", ".docx", ".xlsx", ".zip"}
 
 
