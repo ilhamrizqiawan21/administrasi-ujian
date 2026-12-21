@@ -321,3 +321,30 @@ def _scoped(inst_id: str) -> Any:
     from backend.modules.bak.schemas import BakScopedPayload
 
     return BakScopedPayload(institution_id=inst_id)
+
+
+def test_restore_brings_back_archive_file(
+    env: tuple[AppRuntime, BridgeApi, str],
+) -> None:
+    runtime, api, inst_id = env
+    file = runtime.paths.exports_dir / "arsip.pdf"
+    file.write_bytes(b"arsip sintetis")
+    backup = _call(api, "bak.create", {"institution_id": inst_id})
+    assert backup["ok"] is True, backup
+    rel = backup["data"]["file_path"]
+    with zipfile.ZipFile(runtime.paths.root / rel) as archive:
+        assert archive.read("exports/arsip.pdf") == b"arsip sintetis"
+
+    file.unlink()
+    restored = _call(
+        api, "bak.restore.apply", {"institution_id": inst_id, "file_path": rel}
+    )
+    assert restored["ok"] is True, restored
+    assert file.read_bytes() == b"arsip sintetis"
+
+    file.write_bytes(b"ekspor lokal lain")
+    rejected = _call(
+        api, "bak.restore.apply", {"institution_id": inst_id, "file_path": rel}
+    )
+    assert rejected["ok"] is False
+    assert file.read_bytes() == b"ekspor lokal lain"
