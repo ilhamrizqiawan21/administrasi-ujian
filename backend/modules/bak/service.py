@@ -38,6 +38,8 @@ from backend.modules.doc.service import sanitize_filename
 from backend.modules.evt.models import AuditEvent, Exam
 from backend.modules.mst.models import Staff, Student
 
+_EXPORT_SUFFIXES = {".pdf", ".docx", ".xlsx", ".zip"}
+
 
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
@@ -68,6 +70,54 @@ def _resolve_under_root(root: Path, rel_or_abs: str) -> Path:
     except ValueError as exc:
         raise StorageError("Akses path di luar workspace ditolak.") from exc
     return resolved
+
+
+def _check_export_members(
+    archive: zipfile.ZipFile,
+    manifest: dict[str, Any],
+    stage: Path | None = None,
+) -> None:
+    declared = manifest.get("exports", [])
+    if not isinstance(declared, list):
+        raise StorageError("Metadata ekspor pada manifest tidak valid.")
+    names = archive.namelist()
+    seen: set[str] = set()
+    for item in declared:
+        if not isinstance(item, dict):
+            raise StorageError("Metadata berkas ekspor tidak valid.")
+        member = str(item.get("path", ""))
+        prefix, sep, filename = member.partition("/")
+        if (
+            prefix != "exports"
+            or not sep
+            or not filename
+            or filename.startswith(".")
+            or "/" in filename
+            or "\\" in filename
+            or ":" in filename
+            or Path(filename).suffix.lower() not in _EXPORT_SUFFIXES
+            or member in seen
+            or names.count(member) != 1
+        ):
+            raise StorageError("Entri ekspor pada backup tidak valid.")
+        seen.add(member)
+        info = archive.getinfo(member)
+        if (
+            info.is_dir()
+            or (info.external_attr >> 16) & 0o170000 == 0o120000
+            or info.file_size != item.get("byte_size")
+        ):
+            raise StorageError("Ukuran atau tipe berkas ekspor tidak cocok.")
+        checksum = hashlib.sha256()
+        with archive.open(info) as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                checksum.update(chunk)
+        if checksum.hexdigest() != item.get("sha256"):
+            raise StorageError("Checksum berkas ekspor tidak cocok.")
+        if stage is not None:
+            stage.mkdir(parents=True, exist_ok=True)
+            with archive.open(info) as source, (stage / filename).open("xb") as dest:
+                shutil.copyfileobj(source, dest)
 
 
 def _parse_json_dict(raw: str) -> dict[str, Any]:
@@ -220,6 +270,28 @@ class BakService:
                     asset_hash = hashlib.sha256(raw_asset).hexdigest()
                     asset_entries.append((member, raw_asset, asset_hash))
 
+            export_entries: list[tuple[Path, dict[str, Any]]] = []
+            for export_path in sorted(self._paths.exports_dir.iterdir()):
+                if (
+                    not export_path.is_file()
+                    or export_path.is_symlink()
+                    or export_path.name.startswith(".")
+                    or export_path.suffix.lower() not in _EXPORT_SUFFIXES
+                ):
+                    continue
+                with export_path.open("rb") as source:
+                    digest = hashlib.file_digest(source, "sha256").hexdigest()
+                export_entries.append(
+                    (
+                        export_path,
+                        {
+                            "path": f"exports/{export_path.name}",
+                            "sha256": digest,
+                            "byte_size": export_path.stat().st_size,
+                        },
+                    )
+                )
+
             schema_rev = _current_schema_revision(session)
             counts = {
                 "institutions": int(
@@ -258,6 +330,7 @@ class BakService:
                     }
                     for member, raw_asset, asset_hash in asset_entries
                 ],
+                "exports": [entry for _, entry in export_entries],
                 "counts": counts,
             }
             manifest_bytes = json.dumps(manifest, indent=2, ensure_ascii=False).encode(
@@ -271,6 +344,8 @@ class BakService:
                 zf.writestr("db/database.sqlite", db_bytes)
                 for member, raw_asset, _ in asset_entries:
                     zf.writestr(member, raw_asset)
+                for export_path, entry in export_entries:
+                    zf.write(export_path, entry["path"])
 
             os.replace(temp_zip, final_zip)
             zip_bytes = final_zip.read_bytes()
@@ -434,6 +509,7 @@ class BakService:
                                 finally:
                                     conn.close()
 
+                    _check_export_members(zf, manifest)
                     assets_meta = manifest.get("assets", [])
                     if isinstance(assets_meta, list):
                         for item in assets_meta:
@@ -447,7 +523,7 @@ class BakService:
                             actual_hash = hashlib.sha256(zf.read(rel)).hexdigest()
                             if actual_hash != expected_hash:
                                 errors.append(f"Checksum aset tidak cocok: {rel}")
-        except (zipfile.BadZipFile, OSError, UnicodeDecodeError) as exc:
+        except (zipfile.BadZipFile, OSError, UnicodeDecodeError, StorageError) as exc:
             errors.append(f"File backup rusak atau bukan ZIP valid: {exc}")
         finally:
             stage_db.unlink(missing_ok=True)
@@ -727,10 +803,12 @@ class BakService:
         stage_dir = self._paths.temp_dir / f".restore_stage_{_new_id()}"
         stage_db = stage_dir / "database.sqlite"
         stage_assets = stage_dir / "assets"
+        stage_exports = stage_dir / "exports"
+        added_exports: list[Path] = []
         rollback_db = stage_dir / "rollback.sqlite"
         try:
             stage_dir.mkdir(parents=True, exist_ok=True)
-            self._extract_backup(zip_path, stage_db, stage_assets)
+            self._extract_backup(zip_path, stage_db, stage_assets, stage_exports)
             migrated = self._prepare_staged_db(stage_db)
 
             with session_scope(self._session_factory) as session:
@@ -751,6 +829,7 @@ class BakService:
                     raise ConflictError(
                         "Verifikasi pasca-restore gagal: " + "; ".join(live_errors)
                     )
+                self._restore_exports(stage_exports, added_exports)
                 self._restore_assets(stage_assets)
                 with session_scope(self._session_factory) as session:
                     self._record_restore(
@@ -763,6 +842,12 @@ class BakService:
             except Exception as exc:
                 _log.exception("Restore gagal setelah swap; mengembalikan database")
                 self._copy_sqlite_into_live(rollback_db)
+                for added in added_exports:
+                    try:
+                        added.unlink(missing_ok=True)
+                    except OSError:
+                        # Simpan jejak kegagalan tanpa menutupi galat restore.
+                        _log.exception("Gagal membatalkan salinan ekspor: %s", added)
                 reason = exc.message if isinstance(exc, AppError) else str(exc)
                 raise StorageError(
                     "Restore dibatalkan dan database dikembalikan ke kondisi "
@@ -782,7 +867,7 @@ class BakService:
             shutil.rmtree(stage_dir, ignore_errors=True)
 
     def _extract_backup(
-        self, zip_path: Path, stage_db: Path, stage_assets: Path
+        self, zip_path: Path, stage_db: Path, stage_assets: Path, stage_exports: Path
     ) -> None:
         with zipfile.ZipFile(zip_path, mode="r") as zf:
             manifest = _parse_json_dict(zf.read("manifest.json").decode("utf-8"))
@@ -793,6 +878,7 @@ class BakService:
                 else "db/database.sqlite"
             )
             stage_db.write_bytes(zf.read(_safe_zip_member(str(raw_member))))
+            _check_export_members(zf, manifest, stage_exports)
             for info in zf.infolist():
                 safe_member = _safe_zip_member(info.filename)
                 if safe_member.startswith("assets/") and not info.is_dir():
@@ -882,6 +968,28 @@ class BakService:
             dest = self._paths.assets_dir / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(asset_file, dest)
+
+    def _restore_exports(self, stage: Path, added: list[Path]) -> None:
+        if not stage.exists():
+            return
+        for source in sorted(stage.iterdir()):
+            dest = self._paths.exports_dir / source.name
+            if dest.is_symlink():
+                raise StorageError("Tautan di folder ekspor tidak dapat ditimpa.")
+            if dest.exists():
+                with dest.open("rb") as current, source.open("rb") as original:
+                    same = hashlib.file_digest(current, "sha256").digest() == (
+                        hashlib.file_digest(original, "sha256").digest()
+                    )
+                if not same:
+                    raise StorageError(
+                        f"Ekspor '{source.name}' sudah ada dengan isi berbeda."
+                    )
+                continue
+            with dest.open("xb") as target:
+                added.append(dest)
+                with source.open("rb") as original:
+                    shutil.copyfileobj(original, target)
 
     @staticmethod
     def _backup_row_values(rec: BackupRecord) -> dict[str, Any]:

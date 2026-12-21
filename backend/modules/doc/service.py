@@ -587,6 +587,13 @@ class DocService:
                 "output_hash": out_hash,
             }
 
+    def _archived_export(self, recorded_path: str) -> Path:
+        name = recorded_path.replace("\\", "/").rsplit("/", 1)[-1]
+        path = self._paths.exports_dir / name
+        if not name or path.is_symlink() or not path.is_file():
+            raise NotFoundError("Berkas arsip dokumen tidak ditemukan di disk.")
+        return path
+
     def reprint_document(self, payload: DocReprintPayload) -> dict[str, Any]:
         with session_scope(self._session_factory) as session:
             _, exam = self._require_exam(
@@ -595,9 +602,7 @@ class DocService:
             run = self._repo.get_run(session, exam.id, payload.run_id)
             if run is None:
                 raise NotFoundError("Riwayat dokumen tidak ditemukan.")
-            p = Path(run.output_path)
-            if not p.exists():
-                raise NotFoundError("Berkas arsip dokumen tidak ditemukan di disk.")
+            p = self._archived_export(run.output_path)
             raw = p.read_bytes()
             actual_hash = hashlib.sha256(raw).hexdigest()
             if actual_hash != run.output_hash:
@@ -652,11 +657,7 @@ class DocService:
             run = self._repo.get_run(session, exam.id, payload.run_id)
             if run is None:
                 raise NotFoundError("Riwayat dokumen tidak ditemukan.")
-            source = Path(run.output_path)
-            if not source.is_absolute():
-                source = self._paths.root / source
-            if not source.is_file():
-                raise NotFoundError("Berkas arsip dokumen tidak ditemukan di disk.")
+            source = self._archived_export(run.output_path)
             raw = source.read_bytes()
             if hashlib.sha256(raw).hexdigest() != run.output_hash:
                 raise ConflictError(
